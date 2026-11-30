@@ -4,7 +4,7 @@ import { MessageCircle } from 'lucide-react';
 
 export default function ContactInfo() {
     return (
-        <section className={styles.infoSection}>
+        <section className={styles.infoSection} data-chapter="Get in touch">
             <div className="container">
                 <div className={styles.grid}>
                     <div className={styles.leftCol}>

@@ -14,7 +14,11 @@
  * The logo is drawn at lockupRect(), the same place the Preloader positions things.
  */
 
-export const DURATION = 4.2;
+// The animation is written on a 4.2s timeline (the times above); SPEED plays it faster.
+const TIMELINE = 4.2;
+const SPEED = 1.25;
+/** How long the intro actually lasts, in seconds */
+export const DURATION = TIMELINE / SPEED;
 export const LOGO_SRC = '/assets/cropped-Brandtom.-Logo.svgtransparent.png';
 const LOGO_W = 1188, LOGO_H = 378;
 
@@ -182,11 +186,12 @@ export async function playLiquidLogo(canvas, { onComplete, onTick } = {}) {
     const start = performance.now();
     const frame = () => {
         if (disposed) return;
-        const t = Math.min((performance.now() - start) / 1000, DURATION);
+        const elapsed = Math.min((performance.now() - start) / 1000, DURATION);
+        const t = elapsed * SPEED; // position on the 4.2s timeline
         gl.uniform1f(uT, t);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
         onTick?.(t);
-        if (t >= DURATION) {
+        if (elapsed >= DURATION) {
             if (!finished) { finished = true; onComplete?.(); }
             return; // hold the final, exact logo frame
         }

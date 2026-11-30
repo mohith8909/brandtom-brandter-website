@@ -5,6 +5,7 @@ import styles from './ServicesGallery.module.css';
 import Link from 'next/link';
 import { gsap, useGSAP } from '../Motion/gsap';
 import { registerAnchor } from '../Motion/anchors';
+import { briefHref } from '../site';
 
 /*
  * Desktop: the section pins and the service cards travel sideways as you scroll,
@@ -75,7 +76,7 @@ export default function ServicesGallery({ services }) {
 
     return (
         <div className={styles.pinWrap}>
-            <section ref={root} className={styles.gallery}>
+            <section ref={root} className={styles.gallery} data-chapter="Services">
             <div className={styles.track}>
                 <div className={styles.intro}>
                     <span className={styles.introLabel}>What we do</span>
@@ -84,7 +85,7 @@ export default function ServicesGallery({ services }) {
                 </div>
                 {services.map((service) => (
                     <article key={service.id} id={service.slug} className={styles.card} aria-labelledby={`${service.slug}-title`}>
-                        <div className={styles.frame}>
+                        <div className={styles.frame} data-velocity="lean">
                             <div className={styles.photo}>
                                 <Image src={service.image} alt={service.title} fill sizes="(max-width: 1024px) 100vw, 34vw" />
                             </div>
@@ -94,7 +95,7 @@ export default function ServicesGallery({ services }) {
                             <span className={styles.number}>{service.id}</span>
                             <h3 id={`${service.slug}-title`} className={styles.title}>{service.title}</h3>
                             <p className={styles.desc}>{service.desc}</p>
-                            <Link href="/contact-us" className={styles.cta}>
+                            <Link href={briefHref(service.slug)} className={styles.cta}>
                                 Start a project <span aria-hidden="true">→</span>
                             </Link>
                         </div>

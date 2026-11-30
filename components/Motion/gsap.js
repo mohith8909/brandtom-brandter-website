@@ -5,6 +5,9 @@ import { useGSAP } from '@gsap/react';
 
 if (typeof window !== 'undefined') {
     gsap.registerPlugin(ScrollTrigger, useGSAP);
+    // phones: the address bar showing/hiding resizes the window; don't re-measure every
+    // pinned section for that (it caused jumps mid-scroll)
+    ScrollTrigger.config({ ignoreMobileResize: true });
 }
 
 export const prefersReducedMotion = () =>

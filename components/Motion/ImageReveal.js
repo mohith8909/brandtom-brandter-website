@@ -30,7 +30,7 @@ export default function ImageReveal({ children, className = '', parallax = 12, c
     }, { scope: ref });
 
     return (
-        <div ref={ref} className={`img-reveal ${className}`} data-cursor={cursor} {...rest}>
+        <div ref={ref} className={`img-reveal ${className}`} data-cursor={cursor} data-velocity="skew" {...rest}>
             <div className={`img-reveal-inner ${flow ? 'img-reveal-flow' : ''}`}>{children}</div>
         </div>
     );

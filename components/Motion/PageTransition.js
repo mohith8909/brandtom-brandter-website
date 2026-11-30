@@ -23,7 +23,7 @@ import styles from './PageTransition.module.css';
 
 const COLORS = ['#FF3325', '#AE2A73', '#792784', '#00A3EA', '#3169C9', '#8FD73A'];
 const INK = '#0A0A0F';
-const LABELS = { '/': 'Home', '/services': 'Our Services', '/contact-us': 'Contact Us' };
+const LABELS = { '/': 'Home', '/services': 'Our Services', '/news': 'News', '/contact-us': 'Contact Us' };
 const SPREAD = 1.5;          // how staggered the wave is (0 = all at once)
 const STALL_MS = 8000;       // never keep visitors behind the honeycomb longer than this
 

@@ -1,0 +1,273 @@
+/* ---------- split-flap letters ---------- */
+.flap {
+    display: inline-flex;
+    white-space: pre;
+}
+
+.cell {
+    position: relative;
+    display: inline-block;
+    perspective: 600px;
+}
+
+/* holds the final letter's width; invisible */
+.sizer {
+    visibility: hidden;
+}
+
+.face {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    justify-content: center;
+    transform-origin: 50% 55%;
+    backface-visibility: hidden;
+}
+
+/* each new letter drops down like a flap turning over, with a hinge line across */
+.flip {
+    animation: flapDown 0.24s cubic-bezier(0.3, 0.6, 0.4, 1);
+}
+
+.flip::after {
+    content: '';
+    position: absolute;
+    left: 4%;
+    right: 4%;
+    top: 54%;
+    height: 0.03em;
+    min-height: 1px;
+    background: currentColor;
+    opacity: 0;
+    animation: hinge 0.24s ease-out;
+}
+
+@keyframes flapDown {
+    0% { transform: rotateX(80deg); opacity: 0.2; filter: brightness(1.6); }
+    60% { transform: rotateX(-12deg); opacity: 1; }
+    100% { transform: rotateX(0); }
+}
+
+@keyframes hinge {
+    0% { opacity: 0.35; }
+    100% { opacity: 0; }
+}
+
+.space {
+    width: 0.28em;
+}
+
+/* ---------- live headline ticker ---------- */
+.ticker {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 28px;
+    padding: 6px 6px 6px 14px;
+    border-radius: 100px;
+    background: var(--c-ink);
+    color: #fff;
+    max-width: 100%;
+    overflow: hidden;
+}
+
+.tickLabel {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-family: var(--font-primary);
+    font-weight: 700;
+    font-size: 0.72rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+}
+
+.tickDot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--c-coral);
+    animation: blink 1.4s ease-in-out infinite;
+}
+
+@keyframes blink {
+    50% { opacity: 0.25; }
+}
+
+/* fade the edges so headlines glide in and out */
+.tickViewport {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+}
+
+.tickTrack {
+    display: flex;
+    width: max-content;
+    animation: tick var(--dur, 60s) linear infinite;
+}
+
+.ticker:hover .tickTrack,
+.ticker:focus-within .tickTrack {
+    animation-play-state: paused;
+}
+
+@keyframes tick {
+    to { transform: translateX(-50%); }
+}
+
+.tickRow {
+    display: flex;
+    list-style: none;
+}
+
+.tickItem {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 26px 8px 0;
+    white-space: nowrap;
+}
+
+.tickHex {
+    flex: none;
+    width: 9px;
+    height: 10px;
+    background: var(--c);
+    clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+}
+
+.tickLink {
+    font-family: var(--font-primary);
+    font-size: 0.9rem;
+    color: rgba(255, 255, 255, 0.86);
+    transition: color 0.2s ease;
+}
+
+.tickLink:hover,
+.tickLink:focus-visible {
+    color: #fff;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.tickSource {
+    font-weight: 700;
+    color: #fff;
+}
+
+/* a headline that just arrived glows for a moment */
+.tickFresh .tickLink {
+    color: #fff;
+    animation: freshGlow 6s ease-out;
+}
+
+@keyframes freshGlow {
+    0% { text-shadow: 0 0 14px rgba(143, 215, 58, 0.9); color: var(--c-lime); }
+    100% { text-shadow: none; }
+}
+
+/* ---------- cards landing ---------- */
+.landPending {
+    opacity: 0;
+    transform: perspective(900px) translateY(46px) rotateX(-14deg);
+}
+
+.landIn {
+    opacity: 1;
+    transform: none;
+    transform-origin: 50% 0;
+    transition: opacity 0.6s ease, transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .flip,
+    .flip::after,
+    .tickDot,
+    .tickTrack,
+    .tickFresh .tickLink {
+        animation: none;
+    }
+
+    /* no moving strip: let it scroll by hand instead */
+    .tickViewport {
+        overflow-x: auto;
+        -webkit-mask-image: none;
+        mask-image: none;
+    }
+
+    .tickRow[aria-hidden='true'] {
+        display: none;
+    }
+
+    .landPending,
+    .landIn {
+        opacity: 1;
+        transform: none;
+        transition: none;
+    }
+}
+
+/* letters come from data-ch, so they are not part of the page's text */
+.sizer::before,
+.face::before {
+    content: attr(data-ch);
+}
+
+/* pause / play for the moving headlines */
+.tickPause {
+    flex: none;
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.tickPause:hover,
+.tickPause:focus-visible {
+    background: rgba(255, 255, 255, 0.24);
+    outline: none;
+}
+
+.tickPause:focus-visible {
+    box-shadow: 0 0 0 2px var(--c-blue);
+}
+
+.tickPaused .tickTrack {
+    animation-play-state: paused;
+}
+
+/* touch screens: a bigger button and taller headline links */
+@media (pointer: coarse) {
+    .tickPause {
+        width: 44px;
+        height: 44px;
+    }
+
+    /* the headline link itself is the tap target */
+    .tickLink {
+        display: inline-block;
+        padding: 12px 0;
+    }
+
+    .tickItem {
+        padding-top: 0;
+        padding-bottom: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    /* nothing moves, so nothing to pause */
+    .tickPause {
+        display: none;
+    }
+}

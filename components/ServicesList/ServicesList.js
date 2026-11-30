@@ -54,7 +54,7 @@ export default function ServicesList() {
     }, { scope: root });
 
     return (
-        <section ref={root} className={styles.section} id="services-list">
+        <section ref={root} className={styles.section} id="services-list" data-chapter="Services">
             <div className={styles.head}>
                 <span className={styles.label}>What we do</span>
                 <SplitReveal tag="h2" className={styles.heading}>Eight ways we make ideas matter</SplitReveal>
@@ -70,7 +70,7 @@ export default function ServicesList() {
                     >
                         <Link href={serviceHref(s.slug)} className={styles.rowLink} data-cursor="View">
                             <span className={styles.num}>{String(i + 1).padStart(2, '0')}</span>
-                            <span className={styles.name}>{s.name}</span>
+                            <span className={styles.name} data-velocity="lean">{s.name}</span>
                             <span className={styles.tag}>{s.tag}</span>
                             <span className={styles.arrow} aria-hidden="true">↗</span>
                         </Link>

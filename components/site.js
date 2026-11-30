@@ -3,6 +3,9 @@
  * the phone menu, the footer and the floating WhatsApp button.
  */
 
+// The live site's address, for links shared outside the site (search engines, social cards)
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://brandtomandbrandter.com').replace(/\/+$/, '');
+
 export const CONTACT = {
     phone: '+91 95850 50047',
     tel: 'tel:+919585050047',
@@ -24,6 +27,7 @@ export const PAGES = [
     { href: '/', label: 'Home', page: '/' },
     { href: '/#about', label: 'About Us' },
     { href: '/services', label: 'Our Services', page: '/services', hasServices: true },
+    { href: '/news', label: 'News', page: '/news' },
     { href: '/contact-us', label: 'Contact Us', page: '/contact-us' },
 ];
 
@@ -41,3 +45,7 @@ export const SERVICES = [
 ];
 
 export const serviceHref = (slug) => `/services#${slug}`;
+
+// The project brief form on the Contact Us page; with a slug, that service comes pre-picked
+export const BRIEF_HREF = '/contact-us#brief';
+export const briefHref = (slug) => (slug ? `/contact-us?service=${slug}#brief` : BRIEF_HREF);

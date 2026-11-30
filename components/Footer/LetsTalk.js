@@ -4,6 +4,7 @@ import Link from 'next/link';
 import styles from './LetsTalk.module.css';
 import Magnetic from '../Motion/Magnetic';
 import { gsap, useGSAP, prefersReducedMotion } from '../Motion/gsap';
+import { BRIEF_HREF } from '../site';
 
 /*
  * Footer finale: a giant "LET'S TALK".
@@ -57,7 +58,7 @@ export default function LetsTalk() {
     }, { scope: root });
 
     return (
-        <section ref={root} className={styles.finale}>
+        <section ref={root} className={styles.finale} data-chapter="Let’s talk">
             <div className={styles.blobs} aria-hidden="true"><span /><span /><span /></div>
 
             <span className={styles.label}>Got an idea worth building?</span>
@@ -76,7 +77,7 @@ export default function LetsTalk() {
                 </Magnetic>
                 <div className={`${styles.buttons} ${styles.fade}`}>
                     <Magnetic strength={0.3}>
-                        <Link href="/contact-us" className={styles.primary}>
+                        <Link href={BRIEF_HREF} className={styles.primary}>
                             <span className="roll"><span>Start a project</span><span aria-hidden="true">Start a project</span></span>
                             <span aria-hidden="true">→</span>
                         </Link>

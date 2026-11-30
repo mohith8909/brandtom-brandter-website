@@ -2,7 +2,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
 import styles from './ServicesMenu.module.css';
-import { SERVICES, serviceHref } from '../site';
+import { SERVICES, serviceHref, BRIEF_HREF } from '../site';
 
 /*
  * Desktop "Our Services" dropdown: a panel with all eight services, each opening its own
@@ -78,7 +78,7 @@ export default function ServicesMenu({ link, hidden }) {
                         <p className={styles.lead}>Eight disciplines, one idea carried all the way to impact.</p>
                         <div className={styles.introLinks}>
                             <Link href="/services" className={styles.all} onClick={() => setOpen(false)}>All services →</Link>
-                            <Link href="/contact-us" className={styles.cta} onClick={() => setOpen(false)}>Start a project</Link>
+                            <Link href={BRIEF_HREF} className={styles.cta} onClick={() => setOpen(false)}>Start a project</Link>
                         </div>
                     </div>
                     <ul className={styles.grid}>

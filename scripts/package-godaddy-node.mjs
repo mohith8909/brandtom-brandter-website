@@ -45,6 +45,10 @@ for (const entry of readdirSync(appDir)) rmSync(path.join(appDir, entry), { recu
 cpSync(standalone, serverDir, { recursive: true });
 cpSync(path.join(project, '.next', 'static'), path.join(serverDir, '.next', 'static'), { recursive: true });
 cpSync(path.join(project, 'public'), path.join(serverDir, 'public'), { recursive: true });
+// The B&B Take articles are read from server/content/takes at run time (editable on the host)
+if (existsSync(path.join(project, 'content'))) {
+    cpSync(path.join(project, 'content'), path.join(serverDir, 'content'), { recursive: true });
+}
 
 writeFileSync(path.join(appDir, 'app.js'), `// Startup file for GoDaddy cPanel "Setup Node.js App" (Phusion Passenger).
 // The Next.js server and its dependencies live in ./server, because cPanel's Node.js

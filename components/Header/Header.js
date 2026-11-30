@@ -7,7 +7,7 @@ import Image from 'next/image';
 import Magnetic from '../Motion/Magnetic';
 import ServicesMenu from './ServicesMenu';
 import MobileMenu from './MobileMenu';
-import { PAGES, CONTACT } from '../site';
+import { PAGES, CONTACT, BRIEF_HREF } from '../site';
 
 const Roll = ({ children }) => (
     <span className="roll"><span>{children}</span><span aria-hidden="true">{children}</span></span>
@@ -79,7 +79,7 @@ export default function Header() {
             <div className={styles.rightGroup}>
                 <a href={CONTACT.tel} className={styles.phone}>{CONTACT.phone}</a>
                 <Magnetic className={styles.ctaMagnet}>
-                    <Link href="/contact-us" className={styles.ctaButton} onClick={closeMenu}><Roll>Let&apos;s Talk</Roll></Link>
+                    <Link href={BRIEF_HREF} className={styles.ctaButton} onClick={closeMenu}><Roll>Let&apos;s Talk</Roll></Link>
                 </Magnetic>
                 <a href={CONTACT.tel} className={styles.mobilePhone} aria-label={`Call us on ${CONTACT.phone}`}>
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="white" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">

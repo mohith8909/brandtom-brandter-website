@@ -5,6 +5,7 @@ import styles from './WhyUs.module.css';
 import SplitReveal from '../Motion/SplitReveal';
 import Magnetic from '../Motion/Magnetic';
 import { gsap, useGSAP, prefersReducedMotion } from '../Motion/gsap';
+import { BRIEF_HREF } from '../site';
 
 // Qualitative only: describes how the plan changes with budget, no invented figures
 const BUDGET_LEVELS = [
@@ -63,7 +64,7 @@ export default function WhyUs() {
     }, { scope: root });
 
     return (
-        <section ref={root} className={styles.section}>
+        <section ref={root} className={styles.section} data-chapter="Why us">
             <div className={styles.head}>
                 <span className={styles.label}>Why brands choose us</span>
                 <SplitReveal tag="h2" className={styles.heading}>Psychology meets precision</SplitReveal>
@@ -128,7 +129,7 @@ export default function WhyUs() {
                     <span className={styles.tag}>Have a brief?</span>
                     <h3 className={styles.ctaTitle}>Let’s make it matter.</h3>
                     <Magnetic strength={0.35}>
-                        <Link href="/contact-us" className={styles.ctaBtn}>
+                        <Link href={BRIEF_HREF} className={styles.ctaBtn}>
                             <span className="roll"><span>Start a project</span><span aria-hidden="true">Start a project</span></span>
                             <span aria-hidden="true">→</span>
                         </Link>

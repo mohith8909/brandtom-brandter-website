@@ -6,6 +6,7 @@ import styles from './Work.module.css';
 import SplitReveal from '../Motion/SplitReveal';
 import { serviceHref } from '../Motion/anchors';
 import { gsap, useGSAP, prefersReducedMotion } from '../Motion/gsap';
+import { BRIEF_HREF } from '../site';
 
 /*
  * Showcase on a horizontal scroll.
@@ -129,7 +130,7 @@ export default function Work() {
 
     return (
         <div className={styles.pinWrap}>
-            <section ref={root} className={styles.work} id="work">
+            <section ref={root} className={styles.work} id="work" data-chapter="Work">
                 <div className={styles.head}>
                     <div>
                         <span className={styles.label}>Showcase</span>
@@ -146,7 +147,7 @@ export default function Work() {
                         {ITEMS.map((it, i) => (
                             <li key={it.title} className={styles.card} style={{ '--c': it.color }}>
                                 <Link href={it.href || '/services'} className={styles.cardLink} data-cursor="Explore">
-                                    <div className={styles.media}>
+                                    <div className={styles.media} data-velocity="lean">
                                         <div className={styles.imgWrap}>
                                             <Image src={it.img} alt="" fill sizes="(max-width: 900px) 75vw, 420px" className={styles.img} />
                                             {it.video && <video className={styles.video} src={it.video} muted loop playsInline preload="none" />}
@@ -163,7 +164,7 @@ export default function Work() {
                         ))}
                         <li className={styles.endCard}>
                             <p className={styles.endText}>Your brand, <span className={styles.endSpectrum}>next.</span></p>
-                            <Link href="/contact-us" className={styles.endCta}>Start a project <span aria-hidden="true">→</span></Link>
+                            <Link href={BRIEF_HREF} className={styles.endCta}>Start a project <span aria-hidden="true">→</span></Link>
                         </li>
                     </ul>
                 </div>

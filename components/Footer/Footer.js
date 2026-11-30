@@ -23,7 +23,7 @@ export default function Footer({ hideCta = false }) {
     };
 
     return (
-        <footer className={styles.footer} id="contact">
+        <footer className={styles.footer} id="contact" data-chapter="Contact">
             {!hideCta && <LetsTalk />}
 
             <div className={`container ${styles.mapWrap}`}>

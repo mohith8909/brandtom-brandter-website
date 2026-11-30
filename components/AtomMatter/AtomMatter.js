@@ -82,7 +82,7 @@ export default function AtomMatter() {
     }, { scope: root });
 
     return (
-        <section ref={root} className={styles.section} id="about">
+        <section ref={root} className={styles.section} id="about" data-chapter="About us">
             <div className={styles.pinArea}>
                 <div className={styles.head}>
                     <span className={styles.label}>Who we are</span>

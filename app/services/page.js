@@ -75,7 +75,7 @@ export default function ServicesPage() {
         <main id="main-content" className={styles.main}>
             <Header />
 
-            <section className={styles.titleSection}>
+            <section className={styles.titleSection} data-chapter="Our services">
                 <div className="container">
                     <FadeIn tag="span" className={styles.eyebrow}>Brandtom &amp; Brandter</FadeIn>
                     <SplitReveal tag="h1" className={styles.heading} onLoad>Our Services</SplitReveal>
@@ -87,14 +87,14 @@ export default function ServicesPage() {
 
             <ServicesGallery services={services} />
 
-            <section className={styles.partnershipSection}>
+            <section className={styles.partnershipSection} data-chapter="Partnership">
                 <div className="container">
                     <span className={styles.label}>OUR PARTNERSHIP</span>
                     <SplitReveal tag="h2" mode="fill" className={styles.partnershipHeading}>The collective driving your growth</SplitReveal>
                 </div>
             </section>
 
-            <section className={styles.howWeHelpSection}>
+            <section className={styles.howWeHelpSection} data-chapter="How we help">
                 <div className="container">
                     <FadeIn delay={0.2}>
                         <span className={styles.label}>how we help</span>

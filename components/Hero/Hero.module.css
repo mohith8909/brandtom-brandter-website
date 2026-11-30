@@ -249,3 +249,33 @@
         font-size: 11.4vw;
     }
 }
+
+/* wraps the word pile so the hero exit can sink it without touching the physics */
+.stageWrap {
+    position: absolute;
+    inset: 0;
+}
+
+/* the water darkens towards the next section as the hero scrolls away */
+.sink {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    background: linear-gradient(180deg, rgba(10, 10, 15, 0.2) 0%, rgba(10, 10, 15, 0.75) 45%, var(--c-ink) 85%);
+}
+
+/* the hero melts into the next section instead of ending on a hard edge */
+.hero::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 22vh;
+    z-index: 1;
+    pointer-events: none;
+    background: linear-gradient(180deg, transparent, var(--c-ink));
+}

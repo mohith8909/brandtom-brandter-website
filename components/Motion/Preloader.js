@@ -64,7 +64,7 @@ export default function Preloader() {
         finish();
         if (immediate || !root.current) { setMode('gone'); return; }
         gsap.to(root.current, {
-            clipPath: 'inset(0% 0% 100% 0%)', duration: 1, ease: 'expo.inOut',
+            clipPath: 'inset(0% 0% 100% 0%)', duration: 0.8, ease: 'expo.inOut',
             onComplete: () => setMode('gone'),
         });
     };
@@ -89,7 +89,7 @@ export default function Preloader() {
                 intro = await Promise.race([
                     playLiquidLogo(canvasRef.current, {
                         // hold the finished logo a moment, then reveal the site
-                        onComplete: (info) => (info?.skipped ? exit(true) : gsap.delayedCall(0.45, () => exit())),
+                        onComplete: (info) => (info?.skipped ? exit(true) : gsap.delayedCall(0.3, () => exit())),
                     }),
                     timeout,
                 ]);
@@ -100,8 +100,8 @@ export default function Preloader() {
                 tl = gsap.timeline()
                     .fromTo(q(`.${styles.stage}`),
                         { rotateY: -16, rotateX: 9, scale: 1.12 },
-                        { rotateY: 0, rotateX: 0, scale: 1, duration: DURATION - 0.6, ease: 'power3.inOut' }, 0)
-                    .to(q(`.${styles.caption}`), { opacity: 1, duration: 0.8 }, 0.6);
+                        { rotateY: 0, rotateX: 0, scale: 1, duration: DURATION - 0.5, ease: 'power3.inOut' }, 0)
+                    .to(q(`.${styles.caption}`), { opacity: 1, duration: 0.6 }, 0.45);
             } catch (err) {
                 // Too slow to load, or WebGL failed to start: use the classic intro
                 if (!cancelled) setMode('classic');
@@ -125,13 +125,13 @@ export default function Preloader() {
         const chars = el.querySelectorAll(`.${styles.char}`);
         const bar = el.querySelector(`.${styles.bar}`);
         const tl = gsap.timeline({ onComplete: () => exit() })
-            .from(chars, { yPercent: 120, stagger: 0.03, duration: 0.8, ease: 'power4.out' })
+            .from(chars, { yPercent: 120, stagger: 0.025, duration: 0.65, ease: 'power4.out' })
             .to(counter, {
-                v: 100, duration: 1.4, ease: 'power2.inOut',
+                v: 100, duration: 1.1, ease: 'power2.inOut',
                 onUpdate: () => { num.textContent = String(Math.round(counter.v)).padStart(3, '0'); },
             }, 0)
-            .to(bar, { scaleX: 1, duration: 1.4, ease: 'power2.inOut' }, 0)
-            .to(chars, { yPercent: -120, stagger: 0.015, duration: 0.5, ease: 'power3.in' }, '+=0.1')
+            .to(bar, { scaleX: 1, duration: 1.1, ease: 'power2.inOut' }, 0)
+            .to(chars, { yPercent: -120, stagger: 0.012, duration: 0.4, ease: 'power3.in' }, '+=0.1')
             .to([num, bar], { autoAlpha: 0, duration: 0.3 }, '<');
         return () => tl.kill();
         // eslint-disable-next-line react-hooks/exhaustive-deps

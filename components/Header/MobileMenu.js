@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { Instagram, Facebook, Linkedin } from 'lucide-react';
 import styles from './MobileMenu.module.css';
-import { PAGES, SERVICES, SOCIALS, CONTACT, serviceHref } from '../site';
+import { PAGES, SERVICES, SOCIALS, CONTACT, serviceHref, BRIEF_HREF } from '../site';
 
 const SOCIAL_ICONS = { Instagram, Facebook, LinkedIn: Linkedin };
 
@@ -95,7 +95,7 @@ export default function MobileMenu({ open, onClose, menuButton, pathname, onOpen
                     </ol>
                 </nav>
 
-                <nav aria-label="Services" className={styles.servicesBlock} style={{ '--i': 4 }}>
+                <nav aria-label="Services" className={styles.servicesBlock} style={{ '--i': PAGES.length }}>
                     <span className={styles.kicker}>Services</span>
                     <ul className={styles.services}>
                         {SERVICES.map((s) => (
@@ -109,8 +109,8 @@ export default function MobileMenu({ open, onClose, menuButton, pathname, onOpen
                     </ul>
                 </nav>
 
-                <div className={styles.actions} style={{ '--i': 5 }}>
-                    <Link href="/contact-us" className={styles.cta} onClick={onClose}>
+                <div className={styles.actions} style={{ '--i': PAGES.length + 1 }}>
+                    <Link href={BRIEF_HREF} className={styles.cta} onClick={onClose}>
                         Start a project <span aria-hidden="true">→</span>
                     </Link>
                     <div className={styles.quick}>
@@ -120,7 +120,7 @@ export default function MobileMenu({ open, onClose, menuButton, pathname, onOpen
                     </div>
                 </div>
 
-                <div className={styles.socials} style={{ '--i': 6 }}>
+                <div className={styles.socials} style={{ '--i': PAGES.length + 2 }}>
                     {SOCIALS.map((s) => {
                         const Icon = SOCIAL_ICONS[s.label];
                         return (
