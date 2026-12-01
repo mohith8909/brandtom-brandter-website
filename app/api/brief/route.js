@@ -168,7 +168,7 @@ export async function POST(request) {
             ),
             attachments,
         });
-        console.info(`[brief] sent to the team via ${sent.via}`);
+        console.info(`[brief] sent to the team via ${sent.via}${sent.from ? ` from ${sent.from}` : ''}`);
     } catch (err) {
         if (err?.code === 'not_configured') {
             console.warn('[brief] no way to send email is set up; brief not emailed.');
