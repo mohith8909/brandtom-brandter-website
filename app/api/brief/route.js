@@ -1,5 +1,5 @@
-import nodemailer from 'nodemailer';
 import { SERVICES, CONTACT } from '@/components/site';
+import { sendMail, mailConfigured } from '@/lib/mail';
 import {
     BRIEF_RECIPIENTS, BUDGETS, TIMELINES, REPLY_BY, OTHER_SERVICE, HEARD_FROM, FILES,
     LIMITS, EMAIL_RE, PHONE_RE, fileOk, formatBytes, briefText,
@@ -12,13 +12,13 @@ export const dynamic = 'force-dynamic';
  * Receives a project brief (and any attached files) from the Contact Us form, emails it
  * to the team, then emails the client a copy.
  *
- * Set these on the server (in .env.local for development, or as environment
- * variables in GoDaddy's "Setup Node.js App"):
+ * How mail is sent is in lib/mail.js: GoDaddy's built-in email gateway on the live site
+ * (nothing to set up), or a mail login elsewhere, set on the server (.env.local locally):
  *   BRIEF_SMTP_USER   the Gmail address that sends the briefs
  *   BRIEF_SMTP_PASS   a Gmail "app password" for that address (not the normal password)
- *   BRIEF_TO          where briefs go, comma-separated (default: BRIEF_RECIPIENTS in lib/brief.js)
  *   BRIEF_SMTP_HOST / BRIEF_SMTP_PORT   only if not using Gmail (default smtp.gmail.com:465)
- * Without them the route answers 503 "not_configured" and the form offers to send the
+ *   BRIEF_TO          where briefs go, comma-separated (default: BRIEF_RECIPIENTS in lib/brief.js)
+ * If sending fails, the route answers with an error and the form offers to send the
  * brief by WhatsApp or email instead, so no brief is lost.
  */
 
@@ -136,29 +136,16 @@ export async function POST(request) {
         const filename = String(file.name || 'file').replace(/[\\/\r\n"]/g, '_').slice(0, 120);
         if (!fileOk(filename)) return json({ ok: false, error: 'bad_file' }, 422);
         const content = Buffer.from(await file.arrayBuffer());
+        if (content.length > FILES.fileBytes) return json({ ok: false, error: 'files_too_big' }, 413);
         total += content.length;
         if (total > FILES.totalBytes) return json({ ok: false, error: 'files_too_big' }, 413);
         attachments.push({ filename, content });
     }
 
-    const user = process.env.BRIEF_SMTP_USER;
-    const pass = process.env.BRIEF_SMTP_PASS;
-    if (!user || !pass) {
-        console.warn('[brief] BRIEF_SMTP_USER / BRIEF_SMTP_PASS not set; brief not emailed.');
+    if (!mailConfigured()) {
+        console.warn('[brief] no way to send email is set up; brief not emailed.');
         return json({ ok: false, error: 'not_configured' }, 503);
     }
-
-    const port = Number(process.env.BRIEF_SMTP_PORT) || 465;
-    const transport = nodemailer.createTransport({
-        host: process.env.BRIEF_SMTP_HOST || 'smtp.gmail.com',
-        port,
-        secure: port === 465,
-        requireTLS: port !== 465, // e.g. Microsoft 365 on 587: always upgrade to TLS before logging in
-        auth: { user, pass },
-        connectionTimeout: 10000,
-        greetingTimeout: 10000,
-        socketTimeout: 30000,
-    });
 
     const team = process.env.BRIEF_TO
         ? process.env.BRIEF_TO.split(',').map((a) => a.trim()).filter(Boolean)
@@ -169,10 +156,10 @@ export async function POST(request) {
 
     // 1. The brief, with its files, to the team. Replying answers the client.
     try {
-        await transport.sendMail({
-            from: `"Brandtom & Brandter website" <${user}>`,
+        const sent = await sendMail({
+            fromName: 'Brandtom & Brandter website',
             to: team,
-            replyTo: `"${brief.name.replace(/"/g, '')}" <${brief.email}>`,
+            replyTo: brief.email,
             subject: `New project brief: ${who}`,
             text: `A new project brief from the website.\n\n${text}\n\nReply to this email to answer ${brief.name} directly.\n`,
             html: shell(
@@ -181,7 +168,12 @@ export async function POST(request) {
             ),
             attachments,
         });
+        console.info(`[brief] sent to the team via ${sent.via}`);
     } catch (err) {
+        if (err?.code === 'not_configured') {
+            console.warn('[brief] no way to send email is set up; brief not emailed.');
+            return json({ ok: false, error: 'not_configured' }, 503);
+        }
         console.error('[brief] could not send:', err?.message || err);
         return json({ ok: false, error: 'send_failed' }, 502);
     }
@@ -190,10 +182,10 @@ export async function POST(request) {
     let copySent = false;
     try {
         const first = brief.name.split(/\s+/)[0];
-        await transport.sendMail({
-            from: `"Brandtom & Brandter" <${user}>`,
+        await sendMail({
+            fromName: 'Brandtom & Brandter',
             to: brief.email,
-            replyTo: team,
+            replyTo: team[0], // replies reach the team's main inbox
             subject: `We’ve got your brief, ${first}`,
             text:
                 `Hi ${first},\n\nThank you for telling us about your project. Your brief is with our team, and we’ll get back to you soon.\n\n` +

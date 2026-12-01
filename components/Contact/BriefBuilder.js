@@ -193,6 +193,10 @@ export default function BriefBuilder() {
             if (!fileOk(file.name)) { problem = `“${file.name}” isn’t a file type we can take. Try PDF, images, Office files or ZIP.`; continue; }
             if (kept.some((x) => x.name === file.name && x.size === file.size)) continue;
             if (kept.length >= FILES.max) { problem = `Up to ${FILES.max} files, please.`; break; }
+            if (file.size > FILES.fileBytes) {
+                problem = `“${file.name}” is over ${formatBytes(FILES.fileBytes)}. For bigger files, paste a Google Drive or WeTransfer link in the box above.`;
+                continue;
+            }
             if (kept.reduce((n, x) => n + x.size, 0) + file.size > FILES.totalBytes) {
                 problem = `“${file.name}” would take you over ${formatBytes(FILES.totalBytes)} in total. For bigger files, paste a Google Drive or WeTransfer link in the box above.`;
                 continue;
@@ -525,7 +529,7 @@ export default function BriefBuilder() {
                                     onChange={(e) => { addFiles(e.target.files); e.target.value = ''; }}
                                 />
                             </label>
-                            <span className={styles.dropNote}>Up to {FILES.max} files, {formatBytes(FILES.totalBytes)} in total.</span>
+                            <span className={styles.dropNote}>Up to {FILES.max} files, {formatBytes(FILES.fileBytes)} each.</span>
                             {files.length > 0 && (
                                 <ul className={styles.fileList}>
                                     {files.map((file, i) => (
