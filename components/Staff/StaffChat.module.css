@@ -1,0 +1,353 @@
+.launcher {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 1200;
+    display: grid;
+    place-items: center;
+    width: 58px;
+    height: 58px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--c-ink);
+    color: #fff;
+    box-shadow: 0 14px 30px -10px rgba(10, 10, 15, 0.5);
+    cursor: pointer;
+}
+
+.launcher:hover,
+.launcher:focus-visible {
+    transform: translateY(-2px);
+}
+
+.badge {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 6px;
+    border-radius: 100px;
+    background: var(--c-coral);
+    color: #fff;
+    font-family: var(--font-primary);
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 22px;
+}
+
+.panel {
+    position: fixed;
+    right: 24px;
+    bottom: 96px;
+    z-index: 1201;
+    display: flex;
+    flex-direction: column;
+    width: min(720px, calc(100vw - 48px));
+    height: min(620px, calc(100vh - 140px));
+    border-radius: 22px;
+    background: #fff;
+    box-shadow: 0 30px 80px -20px rgba(10, 10, 15, 0.45);
+    font-family: var(--font-primary);
+    color: var(--c-ink);
+    overflow: hidden;
+}
+
+.head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 16px;
+    border-bottom: 1px solid rgba(10, 10, 15, 0.08);
+}
+
+.head div {
+    flex: 1;
+    display: grid;
+    line-height: 1.25;
+}
+
+.head small {
+    color: #8a8f99;
+    font-size: 0.8rem;
+}
+
+.back,
+.close {
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(10, 10, 15, 0.05);
+    font-size: 1.4rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.back {
+    display: none;
+}
+
+.body {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 240px 1fr;
+    min-height: 0;
+}
+
+.convs {
+    list-style: none;
+    margin: 0;
+    padding: 8px;
+    overflow-y: auto;
+    border-right: 1px solid rgba(10, 10, 15, 0.08);
+    background: #fafaf8;
+}
+
+.conv {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 10px;
+    border: 0;
+    border-radius: 12px;
+    background: none;
+    text-align: left;
+    font: inherit;
+    cursor: pointer;
+}
+
+.conv:hover {
+    background: rgba(10, 10, 15, 0.04);
+}
+
+.convOn {
+    background: #fff;
+    box-shadow: 0 1px 4px rgba(10, 10, 15, 0.08);
+}
+
+.avatar {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--gradient-spectrum);
+    color: #fff;
+    font-weight: 700;
+}
+
+.convText {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+    line-height: 1.3;
+}
+
+.convText b {
+    font-size: 0.92rem;
+}
+
+.convText small {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: #8a8f99;
+    font-size: 0.8rem;
+}
+
+.count {
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 100px;
+    background: var(--c-coral);
+    color: #fff;
+    font-size: 0.72rem;
+    font-weight: 700;
+    line-height: 20px;
+    text-align: center;
+}
+
+.hint {
+    padding: 14px 10px;
+    color: #8a8f99;
+    font-size: 0.85rem;
+    line-height: 1.45;
+    list-style: none;
+}
+
+.thread {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.msgs {
+    flex: 1;
+    list-style: none;
+    margin: 0;
+    padding: 16px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.mine,
+.theirs {
+    max-width: 82%;
+    padding: 10px 13px;
+    border-radius: 16px;
+    line-height: 1.4;
+    font-size: 0.93rem;
+}
+
+.mine {
+    align-self: flex-end;
+    background: var(--c-ink);
+    color: #fff;
+    border-bottom-right-radius: 4px;
+}
+
+.theirs {
+    align-self: flex-start;
+    background: #f1f0ec;
+    border-bottom-left-radius: 4px;
+}
+
+.mine p,
+.theirs p {
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.who {
+    display: block;
+    margin-bottom: 2px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: var(--color-accent);
+}
+
+.mine time,
+.theirs time {
+    display: block;
+    margin-top: 4px;
+    font-size: 0.72rem;
+    opacity: 0.6;
+}
+
+.leadChip {
+    margin-top: 6px;
+    padding: 4px 10px;
+    border: 0;
+    border-radius: 100px;
+    background: rgba(255, 255, 255, 0.16);
+    color: inherit;
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.theirs .leadChip {
+    background: #fff;
+}
+
+.composer {
+    padding: 10px 12px 12px;
+    border-top: 1px solid rgba(10, 10, 15, 0.08);
+    display: grid;
+    gap: 8px;
+}
+
+.composer select {
+    justify-self: start;
+    max-width: 100%;
+    min-height: 32px;
+    padding: 0 10px;
+    border: 1.5px solid rgba(10, 10, 15, 0.12);
+    border-radius: 100px;
+    background: #fff;
+    font: inherit;
+    font-size: 0.82rem;
+}
+
+.row {
+    display: flex;
+    gap: 8px;
+    align-items: flex-end;
+}
+
+.row textarea {
+    flex: 1;
+    min-height: 44px;
+    max-height: 140px;
+    padding: 10px 12px;
+    border: 1.5px solid rgba(10, 10, 15, 0.12);
+    border-radius: 12px;
+    font: inherit;
+    font-size: 0.93rem;
+    resize: vertical;
+}
+
+.row textarea:focus {
+    outline: none;
+    border-color: var(--c-blue);
+}
+
+.row button {
+    min-height: 44px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--c-ink);
+    color: #fff;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.row button:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+.err {
+    color: #b3261e;
+    font-size: 0.85rem;
+}
+
+@media (max-width: 700px) {
+    .launcher {
+        right: 16px;
+        bottom: 16px;
+    }
+
+    .panel {
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        border-radius: 0;
+    }
+
+    .back {
+        display: block;
+    }
+
+    .body {
+        grid-template-columns: 1fr;
+    }
+
+    .body[data-list='on'] .thread,
+    .body[data-list='off'] .convs {
+        display: none;
+    }
+
+    .convs {
+        border-right: 0;
+    }
+}

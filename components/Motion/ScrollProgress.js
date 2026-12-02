@@ -82,6 +82,8 @@ export default function ScrollProgress() {
     };
 
     const num = String(chapter.index).padStart(2, '0');
+    // staff pages use this corner for the team chat
+    if (pathname?.startsWith('/staff')) return null;
     return (
         <div className={`${styles.wrap} ${shown ? styles.shown : ''}`} data-scroll-progress>
             {chapter.name && (
