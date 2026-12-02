@@ -42,10 +42,10 @@
     white-space: nowrap;
     font-family: var(--font-primary);
     font-weight: 700;
-    font-size: clamp(1.05rem, 2.15vw, 2.25rem);
+    font-size: clamp(0.9rem, 1.6vw, 1.7rem);
     letter-spacing: -0.03em;
     line-height: 1;
-    padding: 0.62em 1.15em 0.66em;
+    padding: 0.56em 1.05em 0.6em;
     border-radius: 999px;
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
     transition: filter 0.25s ease, box-shadow 0.25s ease;
@@ -88,7 +88,7 @@
 
 /* Hexagon tokens (pointy-top, matching the physics body) */
 .hex {
-    --s: clamp(46px, 5.2vw, 84px);
+    --s: clamp(38px, 4.2vw, 68px);
     display: inline-block;
     height: var(--s);
     width: calc(var(--s) * 0.866);

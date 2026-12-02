@@ -16,19 +16,26 @@ import { prefersReducedMotion, whenIntroDone } from '../Motion/gsap';
  * The words render as real DOM links, so they stay crisp and accessible.
  */
 
+// wide: desktop only, so the pile stays below the headline on phones
 const WORDS = [
     { label: 'Campaigns', slug: 'creative-campaigns', tone: 'coral' },
     { label: 'Strategy', slug: 'brand-strategy', tone: 'blue' },
-    { label: 'Storytelling', slug: 'brand-communication', tone: 'magenta' },
-    { label: 'Ad Films', slug: 'content-production', tone: 'outline' },
-    { label: 'Digital', slug: 'digital-marketing', tone: 'royal' },
-    { label: 'Design', slug: 'graphic-design', tone: 'plum' },
-    { label: 'Influence', slug: 'influencer-marketing', tone: 'lime' },
     { label: 'Ideation', slug: 'brand-strategy', tone: 'outline' },
+    { label: 'Ad Films', slug: 'content-production', tone: 'outline' },
+    { label: 'Influencer Marketing', slug: 'influencer-marketing', tone: 'lime' },
+    { label: 'In-Film Branding', slug: 'brand-communication', tone: 'magenta' },
+    { label: 'Activations', slug: 'creative-campaigns', tone: 'royal' },
+    { label: 'Events', slug: 'creative-campaigns', tone: 'coral' },
+    { label: 'Design', slug: 'graphic-design', tone: 'plum' },
+    { label: 'Digital', slug: 'digital-marketing', tone: 'royal', wide: true },
+    { label: 'Storytelling', slug: 'brand-communication', tone: 'magenta', wide: true },
     { label: 'Copywriting', slug: 'content-copywriting', tone: 'white', wide: true },
     { label: 'Social', slug: 'digital-marketing', tone: 'coral', wide: true },
     { label: 'Branding', slug: 'brand-communication', tone: 'blue', wide: true },
-    { label: 'Content', slug: 'content-copywriting', tone: 'magenta', wide: true },
+    { label: 'Brand Identity', slug: 'graphic-design', tone: 'outline', wide: true },
+    { label: 'Packaging', slug: 'graphic-design', tone: 'lime', wide: true },
+    { label: 'Product Launches', slug: 'creative-campaigns', tone: 'white', wide: true },
+    { label: 'Reels', slug: 'content-production', tone: 'plum', wide: true },
 ];
 const TOKENS = ['coral', 'blue', 'lime', 'magenta'];
 

@@ -39,15 +39,22 @@ out vec4 o;
 void main(){
     vec2 uv = gl_FragCoord.xy * uTexel;
     vec4 s = texture(uState, uv);
-    float avg = (
-        texture(uState, uv - vec2(uTexel.x, 0.0)).r +
-        texture(uState, uv + vec2(uTexel.x, 0.0)).r +
-        texture(uState, uv - vec2(0.0, uTexel.y)).r +
-        texture(uState, uv + vec2(0.0, uTexel.y)).r) * 0.25;
+    vec2 dx = vec2(uTexel.x, 0.0), dy = vec2(0.0, uTexel.y);
+    // Nine neighbours, edges weighted 4x the corners: rings stay round instead of
+    // turning slightly square along the grid
+    float edges = texture(uState, uv - dx).r + texture(uState, uv + dx).r +
+                  texture(uState, uv - dy).r + texture(uState, uv + dy).r;
+    float corners = texture(uState, uv - dx - dy).r + texture(uState, uv + dx - dy).r +
+                    texture(uState, uv - dx + dy).r + texture(uState, uv + dx + dy).r;
+    float avg = (edges * 4.0 + corners) / 20.0;
     s.g += (avg - s.r) * 2.0;
-    s.g *= 0.993;            // waves lose energy as they travel
+    // Open water: a soft band along the screen edges soaks waves up, so they run off
+    // the screen instead of bouncing back off an invisible wall
+    vec2 e = min(uv, 1.0 - uv) * vec2(uAspect, 1.0);
+    float shore = 1.0 - smoothstep(0.0, 0.09, min(e.x, e.y));
+    s.g *= 0.993 - shore * 0.06;   // waves lose energy as they travel
     s.r += s.g;
-    s.r *= 0.999;            // and the surface slowly settles flat
+    s.r *= 0.999 - shore * 0.02;   // and the surface slowly settles flat
     for (int i = 0; i < ${MAX_DROPS}; i++){
         if (i >= uDropCount) break;
         vec4 d = uDrops[i];
@@ -68,6 +75,22 @@ uniform float uFade;
 out vec4 o;
 
 float blob(vec2 p, vec2 c, float r){ vec2 d = p - c; return exp(-dot(d, d) / (r * r)); }
+
+float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vnoise(vec2 p){
+    vec2 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+// A faint breeze over the water: two layers of fine ripples drifting different ways
+vec2 breeze(vec2 p, float t){
+    vec2 a = p * 26.0 + vec2(t * 0.35, t * 0.12);
+    vec2 b = p * 47.0 - vec2(t * 0.22, -t * 0.3);
+    float e = 0.02;
+    float h0 = vnoise(a) + 0.5 * vnoise(b);
+    return vec2(vnoise(a + vec2(e, 0.0)) + 0.5 * vnoise(b + vec2(e, 0.0)) - h0,
+                vnoise(a + vec2(0.0, e)) + 0.5 * vnoise(b + vec2(0.0, e)) - h0) / e;
+}
 
 // What lies under the water: ink with drifting brand lights
 vec3 scene(vec2 uv, vec2 asp){
@@ -92,7 +115,7 @@ void main(){
     float hu = texture(uState, uv + vec2(0.0, uSimTexel.y)).r;
 
     // Surface normal from the height field
-    vec3 n = normalize(vec3(hl - hr, hd - hu, 0.025));
+    vec3 n = normalize(vec3(hl - hr, hd - hu, 0.025) + vec3(breeze(uv * asp, uT) * 0.00012, 0.0));
 
     // Refraction: the lights below bend through the surface, red bending least
     vec2 off = n.xy * 0.05 / asp;
@@ -119,7 +142,9 @@ void main(){
 
     // Fresnel: steeper wave faces reflect a little of the (slightly blue) sky
     float fres = pow(1.0 - max(n.z, 0.0), 3.0);
-    col += vec3(0.25, 0.32, 0.45) * fres * 0.6;
+    vec3 sky = mix(vec3(0.12, 0.14, 0.22), vec3(0.55, 0.62, 0.78), smoothstep(-0.2, 0.6, R.y));
+    sky += vec3(1.0, 0.85, 0.8) * smoothstep(0.93, 0.99, dot(R, normalize(vec3(-0.35, 0.5, 0.8)))) * 0.8;
+    col += sky * fres * 0.75;
 
     // Vignette, as the CSS glow had
     col *= mix(1.0, 0.5, smoothstep(0.45, 1.15, length((uv - 0.5) * asp)));
@@ -224,6 +249,25 @@ export default function HeroGlass({ className }) {
         const pending = [];
         const drop = (x, y, radius, strength) => { if (pending.length < 64) pending.push([x, y, radius, strength]); };
 
+        // Tell the headline where a ripple starts, so "to Impact." can change colour as the
+        // ring passes through it (Hero.js). Speed: the wave equation above moves about
+        // 0.775 cells per step, at 120 steps a second.
+        let lastWake = 0;
+        const announce = (x, y, radius, strength) => {
+            if (!sim) return;
+            const r = canvas.getBoundingClientRect();
+            window.dispatchEvent(new CustomEvent('bb:ripple', {
+                detail: {
+                    x: r.left + x * r.width,
+                    y: r.top + (1 - y) * r.height + window.scrollY,
+                    r0: radius * r.height,
+                    speed: 0.775 * (1 / STEP) * (r.width / sim.w),
+                    strength,
+                    at: performance.now(),
+                },
+            }));
+        };
+
         let last = null;
         const toLocal = (e) => {
             const r = canvas.getBoundingClientRect();
@@ -246,12 +290,18 @@ export default function HeroGlass({ className }) {
                 for (let i = 1; i <= n; i++) {
                     drop(last.x + (p.x - last.x) * (i / n), last.y + (p.y - last.y) * (i / n), 0.022, strength / Math.sqrt(n));
                 }
+                const now = performance.now();
+                if (now - lastWake > 110 && dist > 0.004) { lastWake = now; announce(p.x, p.y, 0.022, Math.min(0.5, 0.15 + dist * 6)); }
             }
             last = p;
         };
         const onDown = (e) => {
             const p = toLocal(e);
-            if (p.inside) drop(p.x, p.y, 0.045, 0.16);
+            if (!p.inside) return;
+            drop(p.x, p.y, 0.045, 0.16);
+            announce(p.x, p.y, 0.045, 1);
+            // a real drop bounces back up a moment later, sending out a second, tighter ring
+            setTimeout(() => { drop(p.x, p.y, 0.022, -0.07); announce(p.x, p.y, 0.022, 0.55); }, 170);
         };
         const onLeave = () => { last = null; };
         window.addEventListener('pointermove', onMove, { passive: true });
@@ -306,7 +356,9 @@ export default function HeroGlass({ className }) {
             // a stray drop now and then, so the water is alive even with no cursor (phones)
             nextStray -= dt;
             if (nextStray <= 0) {
-                drop(0.1 + Math.random() * 0.8, 0.1 + Math.random() * 0.8, 0.018 + Math.random() * 0.014, 0.025 + Math.random() * 0.03);
+                const sx = 0.1 + Math.random() * 0.8, sy = 0.1 + Math.random() * 0.8, sr = 0.018 + Math.random() * 0.014, ss = 0.025 + Math.random() * 0.03;
+                drop(sx, sy, sr, ss);
+                announce(sx, sy, sr, ss * 9);
                 nextStray = 2.2 + Math.random() * 2.8;
             }
 
