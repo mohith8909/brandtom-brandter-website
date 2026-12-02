@@ -35,7 +35,7 @@ export default function RootLayout({ children }) {
             intro overlay for visitors with reduced motion switched on */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `document.documentElement.classList.add('js');try{if(matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('intro-skip')}catch(e){}`,
+            __html: `document.documentElement.classList.add('js');try{if(matchMedia('(prefers-reduced-motion: reduce)').matches||location.pathname.indexOf('/staff')===0)document.documentElement.classList.add('intro-skip')}catch(e){}`,
           }}
         />
       </head>

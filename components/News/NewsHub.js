@@ -4,6 +4,7 @@ import styles from './NewsHub.module.css';
 import { TOPICS } from '@/lib/news/feeds';
 import { FlapText, HeadlineTicker, useLandCards, useAutoGlide } from './NewsMotion';
 import { prefersReducedMotion } from '../Motion/gsap';
+import { ShareMenu } from './Share';
 
 /*
  * The News page: topic tabs, a search box (any company or brand), the stories, and a
@@ -124,6 +125,7 @@ function Story({ story, query, now, activeTopic, lead = false }) {
                 </div>
             </a>
             {story.also?.length > 0 && <AlsoCovered also={story.also} />}
+            <ShareMenu url={story.link} title={story.title} via="Brandtom & Brandter News" className={styles.shareSlot} />
         </article>
     );
 }
@@ -153,6 +155,7 @@ function SearchResult({ story, query, now, activeTopic }) {
                     : story.startup && <Monogram name={story.startup} className={styles.rowMono} />}
             </a>
             {story.also?.length > 0 && <AlsoCovered also={story.also} />}
+            <ShareMenu url={story.link} title={story.title} via="Brandtom & Brandter News" className={styles.shareSlot} />
         </article>
     );
 }
@@ -290,7 +293,51 @@ function Takes({ takes }) {
     );
 }
 
-export default function NewsHub({ initial, initialQuery = '', initialTopic = 'all', takes = [] }) {
+// The newsroom's own features: weekly roundup and the two trackers
+function Extras({ extras }) {
+    const amb = extras.ambassadors.latest[0];
+    const man = extras.mandates.latest[0];
+    const cards = [
+        {
+            href: `/news/week/${extras.week.id}`,
+            color: 'var(--c-coral)',
+            kicker: 'Weekly roundup',
+            title: 'This week in brands',
+            text: `${extras.week.label}: campaigns, new faces, agency wins and launches`,
+            go: 'Read the roundup',
+        },
+        {
+            href: '/news/ambassadors',
+            color: 'var(--c-magenta)',
+            kicker: `Tracker${extras.ambassadors.count ? ` · ${extras.ambassadors.count}` : ''}`,
+            title: 'Brand ambassadors',
+            text: amb ? <>Latest: <b>{amb.person}</b> for {amb.brand}</> : 'Who is the new face of which brand',
+            go: 'See the tracker',
+        },
+        {
+            href: '/news/mandates',
+            color: 'var(--c-blue)',
+            kicker: `Tracker${extras.mandates.count ? ` · ${extras.mandates.count}` : ''}`,
+            title: 'Agency mandates',
+            text: man ? <>Latest: <b>{man.agency}</b> for {man.brand}</> : 'Which agency won which account',
+            go: 'See the tracker',
+        },
+    ];
+    return (
+        <nav className={styles.extras} aria-label="Newsroom features">
+            {cards.map((c) => (
+                <a key={c.href} href={c.href} className={styles.extra} style={{ '--c': c.color }}>
+                    <span className={styles.extraKicker}>{c.kicker}</span>
+                    <span className={styles.extraTitle}>{c.title}</span>
+                    <span className={styles.extraText}>{c.text}</span>
+                    <span className={styles.extraGo}>{c.go} <span aria-hidden="true">→</span></span>
+                </a>
+            ))}
+        </nav>
+    );
+}
+
+export default function NewsHub({ initial, initialQuery = '', initialTopic = 'all', takes = [], extras = null }) {
     const [input, setInput] = useState(initialQuery);
     const [query, setQuery] = useState(initialQuery);
     const [topic, setTopic] = useState(initialTopic);
@@ -548,6 +595,8 @@ export default function NewsHub({ initial, initialQuery = '', initialTopic = 'al
                     </div>
 
                     {!shownQuery && shownTopic === 'all' && takes.length > 0 && <Takes takes={takes} />}
+
+                    {!shownQuery && shownTopic === 'all' && extras && <Extras extras={extras} />}
 
                     {showStrip && (
                         <JustLaunched items={data.justLaunched} count={data.launchCount} now={now} onSeeAll={seeAllLaunches} />

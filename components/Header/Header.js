@@ -16,7 +16,8 @@ const Roll = ({ children }) => (
 export default function Header() {
     const pathname = usePathname();
     // The page you are on is marked for sighted users (a hexagon) and screen readers (aria-current)
-    const current = (item) => item.page === pathname;
+    // a section's own pages count too (/news/week/… is still News)
+    const current = (item) => Boolean(item.page) && (item.page === pathname || (item.page !== '/' && pathname?.startsWith(`${item.page}/`)));
     const [isVisible, setIsVisible] = useState(true);
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const lastScrollY = useRef(0);

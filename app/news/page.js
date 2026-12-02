@@ -2,7 +2,7 @@ import { Suspense } from 'react';
 import Header from '@/components/Header/Header';
 import Footer from '@/components/Footer/Footer';
 import NewsHub from '@/components/News/NewsHub';
-import { getNews, normaliseQuery } from '@/lib/news/store';
+import { getNews, getExtras, normaliseQuery } from '@/lib/news/store';
 import { getTakes, excerpt } from '@/lib/news/takes';
 import { TOPICS } from '@/lib/news/feeds';
 import { SITE_URL } from '@/components/site';
@@ -65,6 +65,7 @@ export default async function NewsPage({ searchParams }) {
     try {
         initial = await getNews({ q, topic, limit: 24 });
     } catch { /* the page still loads; NewsHub shows a retry */ }
+    const extras = await getExtras().catch(() => null);
     const takes = (await getTakes(3).catch(() => [])).map((t) => ({
         slug: t.slug, title: t.title, date: t.date, author: t.author, source: t.source, storyTitle: t.storyTitle, excerpt: excerpt(t),
     }));
@@ -78,7 +79,7 @@ export default async function NewsPage({ searchParams }) {
             />
             <Header />
             <Suspense>
-                <NewsHub initial={initial} initialQuery={q} initialTopic={topic} takes={takes} />
+                <NewsHub initial={initial} initialQuery={q} initialTopic={topic} takes={takes} extras={extras} />
             </Suspense>
             <Footer />
         </main>

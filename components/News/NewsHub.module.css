@@ -1476,3 +1476,143 @@
         min-height: 44px;
     }
 }
+
+/* ---------- share button on each story ---------- */
+.story,
+.row {
+    position: relative;
+}
+
+.shareSlot {
+    position: absolute;
+    z-index: 3;
+    top: 12px;
+    right: 12px;
+}
+
+/* the lead story has its picture on the left: put the button by "Read on…" instead */
+.lead .shareSlot {
+    top: auto;
+    bottom: 40px;
+    right: 0;
+}
+
+.row .shareSlot {
+    top: 20px;
+    right: 0;
+}
+
+.row .rowBody {
+    padding-right: 48px;
+}
+
+/* on screens with a mouse, the button appears when the card is hovered or focused */
+@media (hover: hover) and (pointer: fine) {
+    .story .shareSlot,
+    .row .shareSlot {
+        opacity: 0;
+        transition: opacity 0.2s ease;
+    }
+
+    .story:hover .shareSlot,
+    .story:focus-within .shareSlot,
+    .row:hover .shareSlot,
+    .row:focus-within .shareSlot,
+    .lead .shareSlot,
+    .shareSlot:has([aria-expanded='true']) {
+        opacity: 1;
+    }
+}
+
+/* ---------- newsroom features: weekly roundup and trackers ---------- */
+.extras {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 14px;
+    margin: 26px 0 6px;
+}
+
+.extra {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 20px 22px 18px;
+    border-radius: 20px;
+    background: var(--c-paper);
+    color: var(--c-ink);
+    overflow: hidden;
+    font-family: var(--font-primary);
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+}
+
+/* a hexagon in the card's colour, peeking in from the corner */
+.extra::after {
+    content: '';
+    position: absolute;
+    right: -26px;
+    top: -26px;
+    width: 92px;
+    height: 104px;
+    background: var(--c);
+    opacity: 0.14;
+    clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+    transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+}
+
+.extra:hover,
+.extra:focus-visible {
+    transform: translateY(-4px);
+    box-shadow: 0 18px 40px -22px rgba(10, 10, 15, 0.4);
+    outline: none;
+}
+
+.extra:focus-visible {
+    box-shadow: 0 0 0 3px var(--c);
+}
+
+.extra:hover::after {
+    transform: rotate(30deg) scale(1.15);
+    opacity: 0.24;
+}
+
+.extraKicker {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--c);
+}
+
+.extraTitle {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.3rem;
+    letter-spacing: -0.03em;
+}
+
+.extraText {
+    font-size: 0.9rem;
+    line-height: 1.45;
+    color: #4b505b;
+}
+
+.extraGo {
+    margin-top: auto;
+    padding-top: 8px;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.extra:hover .extraGo span {
+    display: inline-block;
+    transform: translateX(3px);
+    transition: transform 0.25s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .extra,
+    .extra::after {
+        transition: none;
+    }
+}

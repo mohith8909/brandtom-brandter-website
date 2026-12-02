@@ -28,7 +28,8 @@ export default function Preloader() {
 
     // Decide what to play
     useEffect(() => {
-        if (prefersReducedMotion()) {
+        // reduced motion, and the staff pages (people go there to work, not for the show)
+        if (prefersReducedMotion() || window.location.pathname.startsWith('/staff')) {
             finish();
             setMode('gone');
             return;

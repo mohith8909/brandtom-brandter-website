@@ -62,7 +62,8 @@ export default function MobileMenu({ open, onClose, menuButton, pathname, onOpen
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [open]);
 
-    const current = (item) => item.page === pathname;
+    // a section's own pages count too (/news/week/… is still News)
+    const current = (item) => Boolean(item.page) && (item.page === pathname || (item.page !== '/' && pathname?.startsWith(`${item.page}/`)));
 
     return (
         <div
