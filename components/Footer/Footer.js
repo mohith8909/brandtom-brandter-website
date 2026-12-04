@@ -4,7 +4,7 @@ import styles from './Footer.module.css';
 import Link from 'next/link';
 import Image from 'next/image';
 import LetsTalk from './LetsTalk';
-import { PAGES, SERVICES, SOCIALS, CONTACT, serviceHref } from '../site';
+import { PAGES, SERVICES, SOCIALS, CONTACT, OFFICES, serviceHref } from '../site';
 
 const SOCIAL_ICONS = { Instagram, Facebook, LinkedIn: Linkedin };
 
@@ -31,7 +31,17 @@ export default function Footer({ hideCta = false }) {
                     <div className={styles.brand}>
                         <p className={styles.brandName}>Brandtom &amp; Brandter</p>
                         <p className={styles.tagline}>From Thoughts to Impact.</p>
-                        <address className={styles.address}>{CONTACT.address}</address>
+                        <div className={styles.offices}>
+                            {OFFICES.map((o) => (
+                                <address key={o.city} className={styles.address}>
+                                    <span className={styles.officeLabel}>{o.label}</span>
+                                    {o.address}
+                                    <span className={styles.officeWays}>
+                                        <a href={o.tel}>{o.phone}</a> · <a href={`mailto:${o.email}`}>{o.email}</a>
+                                    </span>
+                                </address>
+                            ))}
+                        </div>
                         <div className={styles.recognition}>
                             <span className={styles.recognitionLabel}>Recognised by</span>
                             <Image
@@ -86,7 +96,7 @@ export default function Footer({ hideCta = false }) {
 
                 <div className={styles.bar}>
                     <p className={styles.copy}>
-                        © {new Date().getFullYear()} {CONTACT.company} · Made in Chennai
+                        © {new Date().getFullYear()} {CONTACT.company} · Chennai · Kochi
                     </p>
                     <button type="button" className={styles.toTop} onClick={toTop}>
                         Back to top <ArrowUp size={16} aria-hidden="true" />

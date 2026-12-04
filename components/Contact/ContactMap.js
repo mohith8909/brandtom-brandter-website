@@ -1,10 +1,26 @@
+'use client';
+import { useState } from 'react';
 import styles from './ContactMap.module.css';
+import { OFFICES } from '../site';
 
 export default function ContactMap() {
+    const [city, setCity] = useState(OFFICES[0].city);
+    const office = OFFICES.find((o) => o.city === city) || OFFICES[0];
+
     return (
         <section className={styles.mapSection} data-chapter="Find us">
+            <div className={styles.tabs} role="group" aria-label="Show office on the map">
+                {OFFICES.map((o) => (
+                    <button key={o.city} type="button" aria-pressed={o.city === city}
+                        className={`${styles.tab} ${o.city === city ? styles.tabOn : ''}`} onClick={() => setCity(o.city)}>
+                        {o.city}
+                    </button>
+                ))}
+            </div>
             <iframe
-                src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3886.791908135122!2d80.19956119999999!3d13.048913599999999!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3a52670068db71f7%3A0x13dc340cc2e4efd0!2sBrandtom%20%26%20Brandter%20India%20Private%20Limited!5e0!3m2!1sen!2sin!4v1769489543786!5m2!1sen!2sin"
+                key={office.city}
+                title={`Map: Brandtom & Brandter, ${office.label}`}
+                src={office.embed}
                 width="100%"
                 height="600"
                 style={{ border: 0 }}

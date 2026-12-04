@@ -1,6 +1,7 @@
 import styles from './ContactInfo.module.css';
 import FadeIn from '../UI/FadeIn';
 import { MessageCircle } from 'lucide-react';
+import { OFFICES } from '../site';
 
 export default function ContactInfo() {
     return (
@@ -19,8 +20,20 @@ export default function ContactInfo() {
 
                     <div className={styles.rightCol}>
                         <FadeIn className={styles.infoBlock} delay={0.5}>
-                            <h4 className={styles.infoTitle}>Address</h4>
-                            <p className={styles.infoText}>2 A, M P Avenue, Abbusali St, Saligramam, Chennai, Tamil Nadu 600093</p>
+                            <h4 className={styles.infoTitle}>Our offices</h4>
+                            {OFFICES.map((o) => (
+                                <div key={o.city} className={styles.office}>
+                                    <p className={styles.officeLabel}>{o.label}</p>
+                                    <address className={styles.infoText}>{o.address}</address>
+                                    <p className={styles.officeWays}>
+                                        <a href={`mailto:${o.email}`}>{o.email}</a>
+                                        <a href={o.tel}>{o.phone}</a>
+                                    </p>
+                                    <a href={o.maps} target="_blank" rel="noopener noreferrer" className={styles.mapLink}>
+                                        Get directions <span aria-hidden="true">↗</span>
+                                    </a>
+                                </div>
+                            ))}
                         </FadeIn>
 
                         <FadeIn className={styles.infoBlock} delay={0.6}>

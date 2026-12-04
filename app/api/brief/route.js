@@ -1,4 +1,4 @@
-import { SERVICES, CONTACT } from '@/components/site';
+import { SERVICES, CONTACT, OFFICES } from '@/components/site';
 import { sendMail, mailConfigured } from '@/lib/mail';
 import {
     BRIEF_RECIPIENTS, BUDGETS, TIMELINES, REPLY_BY, OTHER_SERVICE, HEARD_FROM, FILES,
@@ -190,13 +190,13 @@ export async function POST(request) {
             text:
                 `Hi ${first},\n\nThank you for telling us about your project. Your brief is with our team, and we’ll get back to you soon.\n\n` +
                 `Here’s a copy for your records:\n\n${text}\n\nNeed to add something? Just reply to this email.\n\n` +
-                `Brandtom & Brandter\n${CONTACT.phone} · ${CONTACT.email}\n${CONTACT.address}\n`,
+                `Brandtom & Brandter\n${CONTACT.phone} · ${CONTACT.email}\n${OFFICES.map((o) => `${o.city}: ${o.address} · ${o.phone}`).join('\n')}\n`,
             html: shell(
                 `${eyebrow('Brandtom &amp; Brandter')}<h1 style="margin:0 0 14px;font-size:26px;line-height:1.2">We’ve got your brief, ${escapeHtml(first)}.</h1>` +
                 `<p style="margin:0 0 20px">Thank you for telling us about your project. It’s with our team now, and we’ll get back to you soon. Here’s a copy for your records:</p>` +
                 `${table(list)}<p style="margin:22px 0 0">Need to add something? Just reply to this email.</p>` +
                 `<p style="margin:22px 0 0;padding-top:18px;border-top:1px solid #eee;color:#666;font-size:13px"><b style="color:#111">Brandtom &amp; Brandter</b><br>` +
-                `${escapeHtml(CONTACT.phone)} · <a href="mailto:${CONTACT.email}" style="color:#FF3325">${CONTACT.email}</a><br>${escapeHtml(CONTACT.address)}</p>`,
+                `${escapeHtml(CONTACT.phone)} · <a href="mailto:${CONTACT.email}" style="color:#FF3325">${CONTACT.email}</a><br>${OFFICES.map((o) => `${o.city}: ${escapeHtml(o.address)} · ${escapeHtml(o.phone)}`).join('<br>')}</p>`,
             ),
         });
         copySent = true;

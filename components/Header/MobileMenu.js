@@ -130,7 +130,7 @@ export default function MobileMenu({ open, onClose, menuButton, pathname, onOpen
                             </a>
                         );
                     })}
-                    <span className={styles.city}>Chennai, India</span>
+                    <span className={styles.city}>Chennai · Kochi, India</span>
                 </div>
             </div>
         </div>

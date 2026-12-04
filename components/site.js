@@ -15,6 +15,32 @@ export const CONTACT = {
     company: 'Brandtom & Brandter India Pvt. Ltd.',
 };
 
+// Our offices, head office first, each with its own Google Maps listing:
+// "maps" opens the listing, "embed" is the map shown on the Contact Us page.
+const embed = ({ lat, lng, place, name }) => `https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3886.79!2d${lng}!3d${lat}!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s${place}!2s${encodeURIComponent(name)}!5e0!3m2!1sen!2sin`;
+export const OFFICES = [
+    {
+        city: 'Chennai',
+        label: 'Head office',
+        address: CONTACT.address,
+        email: CONTACT.email,
+        phone: CONTACT.phone,
+        tel: CONTACT.tel,
+        maps: 'https://www.google.com/maps/search/?api=1&query=Brandtom%20%26%20Brandter%20India%20Private%20Limited%2C%20Saligramam%2C%20Chennai',
+        embed: 'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3886.791908135122!2d80.19956119999999!3d13.048913599999999!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3a52670068db71f7%3A0x13dc340cc2e4efd0!2sBrandtom%20%26%20Brandter%20India%20Private%20Limited!5e0!3m2!1sen!2sin!4v1769489543786!5m2!1sen!2sin',
+    },
+    {
+        city: 'Kochi',
+        label: 'Kochi branch',
+        address: 'Upper ground floor, Nediyathu N Square Mall, Room No. 19, 1011/R1, Market Rd, East Fort Gate, Thrippunithura, Kochi, Keralam 682301',
+        email: 'kochi@brandtomandbrandter.com',
+        phone: '+91 92920 50047',
+        tel: 'tel:+919292050047',
+        maps: 'https://maps.app.goo.gl/unJ8UMMNUWpjfyzaA',
+        embed: embed({ lat: 9.9458024, lng: 76.3506596, place: '0x3b0873cd7ee1bfb3%3A0x48f2729bc3d1eef0', name: 'Brandtom & Brandter India Private Limited' }),
+    },
+];
+
 export const SOCIALS = [
     { label: 'Instagram', href: 'https://www.instagram.com/brandtom_brandter?igsh=MWgzNzEyYTN5Nmxqbg==' },
     { label: 'Facebook', href: 'https://www.facebook.com/share/17J73h24vn/' },
