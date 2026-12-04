@@ -304,6 +304,17 @@ export default function HeroGlass({ className }) {
             setTimeout(() => { drop(p.x, p.y, 0.022, -0.07); announce(p.x, p.y, 0.022, 0.55); }, 170);
         };
         const onLeave = () => { last = null; };
+        // A word from the pile landing (KineticWords): a splash sized by how hard it hit
+        const onSplash = (e) => {
+            const { x, y, power, size } = e.detail;
+            const p = toLocal({ clientX: x, clientY: y });
+            if (!p.inside) return;
+            const r = canvas.getBoundingClientRect();
+            const radius = Math.min(0.05, Math.max(0.016, (size / r.height) * 0.18));
+            drop(p.x, p.y, radius, 0.03 + power * 0.11);
+            announce(p.x, p.y, radius, 0.35 + power * 0.65);
+        };
+        window.addEventListener('bb:splash', onSplash);
         window.addEventListener('pointermove', onMove, { passive: true });
         window.addEventListener('pointerdown', onDown, { passive: true });
         document.documentElement.addEventListener('mouseleave', onLeave);
@@ -396,6 +407,7 @@ export default function HeroGlass({ className }) {
             window.removeEventListener('pointermove', onMove);
             window.removeEventListener('pointerdown', onDown);
             document.documentElement.removeEventListener('mouseleave', onLeave);
+            window.removeEventListener('bb:splash', onSplash);
             document.removeEventListener('visibilitychange', onVis);
             canvas.removeEventListener('webglcontextlost', onLost);
             if (!lost) {

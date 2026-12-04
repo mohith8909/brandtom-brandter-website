@@ -1,5 +1,6 @@
 import Header from '@/components/Header/Header';
 import Hero from '@/components/Hero/Hero';
+import GlassStory from '@/components/GlassStory/GlassStory';
 import ServicesList from '@/components/ServicesList/ServicesList';
 import Work from '@/components/Work/Work';
 import Manifesto from '@/components/Manifesto/Manifesto';
@@ -13,6 +14,7 @@ export default function Home() {
     <main id="main-content">
       <Header />
       <Hero />
+      <GlassStory />
       <ServicesList />
       <Work />
       <Manifesto />

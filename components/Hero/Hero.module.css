@@ -136,13 +136,18 @@
 .ink {
     position: absolute;
     inset: 0;
-    padding-right: inherit;
+    pointer-events: none;
+}
+
+.ink::after {
+    content: attr(data-text);
+    position: absolute;
+    inset: 0;
     color: transparent;
+    background-image: var(--ink, none);
     background-repeat: no-repeat;
     -webkit-background-clip: text;
     background-clip: text;
-    pointer-events: none;
-    animation: none;
 }
 
 @keyframes spectrumShift {
@@ -295,4 +300,49 @@
     z-index: 1;
     pointer-events: none;
     background: linear-gradient(180deg, transparent, var(--c-ink));
+}
+
+/* The full stop that becomes the story's first thought: placed by GSAP (x/y from the
+   hero's top-left), centred on that point by the negative margins */
+.seed {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 3;
+    width: 90px;
+    height: 104px;
+    margin: -52px 0 0 -45px;
+    pointer-events: none;
+    visibility: hidden;
+    filter: drop-shadow(0 0 14px rgba(255, 51, 37, 0.55));
+}
+
+.seedDot {
+    position: absolute;
+    left: 0;
+    top: 7px;
+    width: 90px;
+    height: 90px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 38% 34%, #ff7d72, #FF3325 60%);
+}
+
+.seedHex {
+    position: absolute;
+    inset: 0;
+    clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+    background:
+        linear-gradient(155deg, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0) 38%),
+        radial-gradient(circle at 40% 35%, #ff6a5e, #FF3325 55%, #a5150c 100%);
+}
+
+.stop {
+    position: relative;
+}
+
+.baseMark {
+    display: inline-block;
+    width: 0;
+    height: 0;
+    vertical-align: baseline;
 }

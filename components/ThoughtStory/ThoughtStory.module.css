@@ -1,0 +1,205 @@
+/* React-owned wrapper so GSAP's pin spacer never sits between React and its siblings */
+.pinWrap {
+    position: relative;
+}
+
+.story {
+    position: relative;
+    height: 100vh;
+    height: 100svh;
+    overflow: hidden;
+    background: var(--c-ink);
+    isolation: isolate;
+}
+
+.glow {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+        radial-gradient(50vmax 40vmax at 65% 50%, rgba(121, 39, 132, 0.18), transparent 70%),
+        radial-gradient(120vw 90vh at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.55) 100%);
+}
+
+.stage {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    overflow: visible;
+}
+
+.cellLabel {
+    font-family: var(--font-primary);
+    font-weight: 700;
+    font-size: 15px;
+    letter-spacing: -0.01em;
+    fill: #fff;
+    pointer-events: none;
+}
+
+/* Captions: stacked on top of each other, one visible at a time */
+.copy {
+    position: absolute;
+    left: 6vw;
+    top: 50%;
+    transform: translateY(-50%);
+    width: min(36vw, 520px);
+    height: 320px;
+    pointer-events: none;
+}
+
+.step {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    visibility: hidden;
+}
+
+.num {
+    font-family: var(--font-primary);
+    font-size: 0.78rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.5);
+    margin-bottom: 18px;
+}
+
+.num span {
+    background: var(--gradient-spectrum);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    font-weight: 700;
+    margin-right: 8px;
+}
+
+.line {
+    font-family: var(--font-primary);
+    font-weight: 700;
+    font-size: clamp(2rem, 3.6vw, 3.9rem);
+    line-height: 1.02;
+    letter-spacing: -0.045em;
+    color: #fff;
+}
+
+.sub {
+    margin-top: 18px;
+    font-family: var(--font-primary);
+    font-size: clamp(0.95rem, 1.1vw, 1.1rem);
+    line-height: 1.55;
+    color: rgba(255, 255, 255, 0.6);
+    max-width: 380px;
+}
+
+.cta {
+    pointer-events: auto;
+    align-self: flex-start;
+    margin-top: 28px;
+    display: inline-flex;
+    gap: 12px;
+    padding: 16px 28px;
+    border-radius: 100px;
+    background: var(--c-coral);
+    color: #fff;
+    font-family: var(--font-primary);
+    font-weight: 700;
+    visibility: hidden;
+}
+
+.bar {
+    position: absolute;
+    left: 6vw;
+    right: 6vw;
+    bottom: 34px;
+    height: 2px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 2px;
+    overflow: hidden;
+}
+
+.barFill {
+    display: block;
+    height: 100%;
+    background: var(--gradient-spectrum);
+    transform: scaleX(0);
+    transform-origin: left;
+}
+
+.srOnly {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+/* Portrait screens: the picture on top, captions underneath */
+@media (max-aspect-ratio: 1/1) {
+    .copy {
+        left: 22px;
+        right: 22px;
+        top: auto;
+        bottom: 64px;
+        transform: none;
+        width: auto;
+        height: 34vh;
+    }
+
+    .step {
+        justify-content: flex-end;
+    }
+
+    .line {
+        font-size: clamp(1.7rem, 7.4vw, 2.6rem);
+    }
+
+    .bar {
+        left: 22px;
+        right: 22px;
+        bottom: 28px;
+    }
+}
+
+/* Reduced motion: the finished logo with every step listed underneath */
+.static {
+    height: auto;
+    min-height: 100vh;
+    padding: 0 6vw 80px;
+}
+
+.static .stage {
+    position: relative;
+    height: 60vh;
+}
+
+.static .copy {
+    position: static;
+    transform: none;
+    width: auto;
+    height: auto;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 32px;
+}
+
+.static .step,
+.static .cta {
+    position: static;
+    visibility: visible;
+}
+
+.static .line {
+    font-size: 1.6rem;
+}
+
+.static .bar,
+.static [data-hex],
+.static [data-seed] {
+    display: none;
+}

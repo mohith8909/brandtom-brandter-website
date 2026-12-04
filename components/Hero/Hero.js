@@ -60,7 +60,7 @@ function RippleInk({ text }) {
                 layers.push(`radial-gradient(circle at ${px(x)} ${px(y)}, transparent ${px(R - 5.5 * w)}, ${c('174,42,115', 0.45)} ${px(R - 4.3 * w)}, transparent ${px(R - 3 * w)}, ${c('0,163,234', 0.9)} ${px(R - 1.4 * w)}, ${c('255,255,255', 0.95)} ${px(R - 0.3 * w)}, ${c('143,215,58', 0.95)} ${px(R + 0.5 * w)}, ${c('255,51,37', 0.8)} ${px(R + 1.3 * w)}, transparent ${px(R + 2 * w)})`);
                 return true;
             });
-            el.style.backgroundImage = layers.length ? layers.join(',') : 'none';
+            el.style.setProperty('--ink', layers.length ? layers.join(',') : 'none');
             if (rings.length) raf = requestAnimationFrame(paint);
         };
         const onRipple = (e) => {
@@ -71,7 +71,8 @@ function RippleInk({ text }) {
         window.addEventListener('bb:ripple', onRipple);
         return () => { window.removeEventListener('bb:ripple', onRipple); cancelAnimationFrame(raf); };
     }, []);
-    return <span ref={ref} className={styles.ink} aria-hidden="true">{text}</span>;
+    // the copy is drawn by CSS (::after) from data-text, so the heading's text is not doubled for search engines
+    return <span ref={ref} className={styles.ink} data-text={text} aria-hidden="true" />;
 }
 
 export default function Hero() {
@@ -88,10 +89,12 @@ export default function Hero() {
         }
 
         gsap.set(fades, { autoAlpha: 0, y: 24 });
+        let buildSeed = () => {};
         const cancel = whenIntroDone(() => {
             gsap.timeline()
                 .to(lines, { y: 0, yPercent: 0, duration: 1.4, stagger: 0.12, ease: 'expo.out' })
-                .to(fades, { autoAlpha: 1, y: 0, duration: 1, stagger: 0.08, ease: 'power3.out' }, 0.35);
+                .to(fades, { autoAlpha: 1, y: 0, duration: 1, stagger: 0.08, ease: 'power3.out' }, 0.35)
+                .call(() => buildSeed()); // the headline has settled: now the full stop can be measured
         });
 
         // Hero exit: as the hero scrolls away the two headline lines split apart and lift,
@@ -111,7 +114,41 @@ export default function Hero() {
             .to(q(`.${styles.glass}`), { scale: 1.12, ...(roomy ? { filter: 'blur(6px)' } : {}) }, 0)
             .fromTo(q(`.${styles.sink}`), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.55 }, 0);
 
-        return cancel;
+        // Hand-off to the story below: the full stop of "to Impact." lights up, turns into a
+        // coral hexagon and drifts to where the story's first thought will drop in
+        const seed = q(`.${styles.seed}`)[0];
+        let seedTl = null;
+        buildSeed = () => {
+            const stop = q(`.${styles.stop}`)[0];
+            const base = q(`.${styles.baseMark}`)[0];
+            if (!seed || !stop || !base) return;
+            const SIZE = 90; // the seed's drawn width at scale 1, in px
+            const period = () => {
+                const r = stop.getBoundingClientRect(), b = base.getBoundingClientRect(), h = root.current.getBoundingClientRect();
+                // the full stop's dot sits on the baseline and is about half the glyph's advance wide
+                const d = r.width * 0.5;
+                return { x: r.left - h.left + r.width * 0.46, y: b.top - h.top - d / 2, d };
+            };
+            const wide = () => window.innerWidth >= window.innerHeight;
+            seedTl = gsap.timeline({
+                defaults: { ease: 'none' },
+                scrollTrigger: { trigger: root.current, start: 'top top', end: 'bottom top', scrub: 0.5, invalidateOnRefresh: true },
+            })
+                .fromTo(seed, {
+                    x: () => period().x, y: () => period().y, scale: () => period().d / SIZE, rotate: 0, autoAlpha: 0,
+                }, { autoAlpha: 1, duration: 0.08 }, 0)
+                .to(stop, { autoAlpha: 0, duration: 0.02 }, 0.06) // the real full stop steps aside
+                // keep pace with the second headline line, which slides right by 16% of its width
+                .to(seed, { x: () => period().x + lineB.offsetWidth * 0.016, duration: 0.1 }, 0)
+                .to(seed, { scale: () => (wide() ? 1 : 0.8), rotate: 0, duration: 0.42, ease: 'power2.inOut' }, 0.1)
+                .to(seed, { x: () => window.innerWidth * (wide() ? 0.69 : 0.5), duration: 0.8, ease: 'power1.inOut' }, 0.1)
+                .fromTo(q(`.${styles.seedHex}`), { scale: 0, rotate: -60 }, { scale: 1, rotate: 0, duration: 0.3, ease: 'back.out(1.6)' }, 0.18)
+                .to(q(`.${styles.seedDot}`), { autoAlpha: 0, duration: 0.15 }, 0.3)
+                // rise with the headline, which lifts by 22% of the text block over the first 0.7
+                .to(seed, { y: () => period().y - q(`.${styles.content}`)[0].offsetHeight * 0.22, duration: 0.7 }, 0);
+        };
+
+        return () => { cancel(); seedTl?.scrollTrigger?.kill(); seedTl?.kill(); };
     }, { scope: root });
 
     return (
@@ -128,6 +165,12 @@ export default function Hero() {
             {/* darkens over the water as the hero scrolls away */}
             <div className={styles.sink} aria-hidden="true" />
 
+            {/* the full stop that becomes the story's first thought */}
+            <span className={styles.seed} aria-hidden="true">
+                <span className={styles.seedDot} />
+                <span className={styles.seedHex} />
+            </span>
+
             <div className={styles.content}>
                 <div className={`${styles.chips} ${styles.fadeUp}`}>
                     <span className={styles.chip}><span className={styles.chipHex} />DPIIT Recognised Startup</span>
@@ -139,8 +182,15 @@ export default function Hero() {
                     {LINES.map((l, i) => (
                         <span key={l.text} className={styles.titleLine}>
                             <span className={`${styles.lineInner} ${l.spectrum ? styles.spectrum : ''}`}>
-                                {l.text}
-                                {l.spectrum && <RippleInk text={l.text} />}
+                                {l.spectrum ? (
+                                    <>
+                                        {l.text.slice(0, -1)}
+                                        {/* the full stop is its own element so it can hand over to the seed;
+                                            the empty mark below sits exactly on the text baseline */}
+                                        <span className={styles.stop}>.<span className={styles.baseMark} /></span>
+                                        <RippleInk text={l.text} />
+                                    </>
+                                ) : l.text}
                             </span>
                             {/* the lines are blocks visually; this space keeps "Thoughts to" as two words for search engines and screen readers */}
                             {i < LINES.length - 1 && ' '}

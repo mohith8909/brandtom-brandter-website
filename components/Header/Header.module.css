@@ -20,6 +20,11 @@
     transform: translateY(-100%);
 }
 
+/* the story's widescreen moment (html.cinema, set by GlassStory) */
+:global(html.cinema) .header {
+    transform: translateY(-100%);
+}
+
 /* Logo and buttons stay above the phone menu when it is open. (Not the whole left
    group: it must stay unpositioned so the Services dropdown spans the full header.) */
 .logoContainer,

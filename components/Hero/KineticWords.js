@@ -114,6 +114,30 @@ export default function KineticWords({ scrollTarget, className = '' }) {
             });
         };
 
+        // A word that lands hard splashes the water behind it (HeroGlass listens for bb:splash).
+        // Only real impacts count, so a resting pile does not fizz.
+        const splashAt = new Map();
+        let splashBudget = 0, splashClock = performance.now();
+        Events.on(engine, 'collisionStart', ({ pairs }) => {
+            const now = performance.now();
+            splashBudget = Math.min(14, splashBudget + ((now - splashClock) / 1000) * 14);   // at most ~14 a second
+            splashClock = now;
+            for (const { bodyA, bodyB, collision } of pairs) {
+                const rel = { x: bodyA.velocity.x - bodyB.velocity.x, y: bodyA.velocity.y - bodyB.velocity.y };
+                const speed = Math.abs(rel.x * collision.normal.x + rel.y * collision.normal.y);
+                if (speed < 3.5 || splashBudget < 1) continue;
+                const body = bodyA.node ? bodyA : bodyB;
+                if (!body.node || now - (splashAt.get(body.id) || 0) < 180) continue;
+                splashAt.set(body.id, now);
+                splashBudget -= 1;
+                const p = collision.supports?.[0] || body.position;
+                const r = el.getBoundingClientRect();
+                window.dispatchEvent(new CustomEvent('bb:splash', {
+                    detail: { x: r.left + p.x, y: r.top + p.y, power: Math.min(1, (speed - 3.5) / 14), size: Math.max(body.w, body.h) },
+                }));
+            }
+        });
+
         // Drag & throw (mouse only, so touch devices keep normal scrolling)
         let mouseConstraint;
         let dragMoved = false, downAt = null;
