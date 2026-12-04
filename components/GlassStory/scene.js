@@ -301,11 +301,14 @@ const markShaderMat = (map) => new THREE.ShaderMaterial({
 export function createScene(canvas, { onFrame } = {}) {
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance' });
     const coarse = window.matchMedia('(pointer: coarse)').matches;
-    // always the screen's full sharpness (capped at 2x); quality is saved elsewhere when needed
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    // Pixels drawn per frame are the main cost, so there's a budget: about full HD on
+    // desktops, less on phones. Sharp, high-density screens draw a little under their
+    // full density; the film grain on top hides the difference.
+    const PX_BUDGET = coarse ? 1.1e6 : 2.1e6;
+    let renderScale = 1; // lowered by the adaptive quality below when the graphics chip can't keep up
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.transmissionResolutionScale = coarse ? 0.5 : 0.75;
+    renderer.transmissionResolutionScale = coarse ? 0.4 : 0.6;
     renderer.toneMapping = THREE.NeutralToneMapping;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.setClearColor(0x0a0a0f, 1);
@@ -413,6 +416,7 @@ export function createScene(canvas, { onFrame } = {}) {
             if (ia > ha) { tex.repeat.set(ha / ia, 1); tex.offset.set((1 - ha / ia) / 2, 0); }
             else { tex.repeat.set(1, ia / ha); tex.offset.set(0, (1 - ia / ha) / 2); }
             mat.map = tex; mat.needsUpdate = true;
+            renderer.initTexture(tex); // upload now, not mid-scroll when the screen first shows
         });
         const m = new THREE.Mesh(screenGeo, mat);
         m.visible = false;
@@ -421,8 +425,8 @@ export function createScene(canvas, { onFrame } = {}) {
     });
 
     // the real logo, which takes over once the cells have merged
-    const markTex = loader.load('/assets/story/mark.png', (t) => { t.colorSpace = THREE.SRGBColorSpace; });
-    const wordTex = loader.load('/assets/story/wordmark.png', (t) => { t.colorSpace = THREE.SRGBColorSpace; });
+    const markTex = loader.load('/assets/story/mark.png', (t) => { t.colorSpace = THREE.SRGBColorSpace; renderer.initTexture(t); });
+    const wordTex = loader.load('/assets/story/wordmark.png', (t) => { t.colorSpace = THREE.SRGBColorSpace; renderer.initTexture(t); });
     const markMat = markShaderMat(markTex);
     const mark = new THREE.Mesh(new THREE.PlaneGeometry(360 / PX, 378 / PX), markMat);
     mark.position.set((180 - 203) / PX, -(189 - 190) / PX, 0.01);
@@ -449,6 +453,10 @@ export function createScene(canvas, { onFrame } = {}) {
     bokeh.enabled = false;
     composer.addPass(bokeh);
     const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.35, 0.4, 0.86);
+    // the glow is soft anyway: work it out on a smaller picture (it was the costliest pass)
+    let bloomScale = 0.5;
+    const bloomSetSize = bloom.setSize.bind(bloom);
+    bloom.setSize = (w, h) => bloomSetSize(Math.max(2, Math.round(w * bloomScale)), Math.max(2, Math.round(h * bloomScale)));
     composer.addPass(bloom);
     const streak = new ShaderPass(STREAK);
     composer.addPass(streak);
@@ -461,6 +469,9 @@ export function createScene(canvas, { onFrame } = {}) {
     const resize = () => {
         const r = canvas.getBoundingClientRect();
         W = Math.max(1, r.width); H = Math.max(1, r.height);
+        const pr = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(PX_BUDGET / (W * H))) * renderScale;
+        renderer.setPixelRatio(Math.max(0.5, pr));
+        composer.setPixelRatio(renderer.getPixelRatio());
         renderer.setSize(W, H, false);
         composer.setSize(W, H);
         bloom.resolution.set(W / 2, H / 2);
@@ -496,6 +507,77 @@ export function createScene(canvas, { onFrame } = {}) {
 
     let target = 0, T = 0, vel = 0, tilt = 0, last = performance.now(), time = 0, active = true, raf = 0;
     let frames = 0, slow = 0, quality = 3;
+    // Adaptive quality. Where the browser can time the graphics chip, step down whenever a
+    // frame needs more than ~11 ms of it (room for 60 fps with the rest of the page);
+    // otherwise step down when most frames miss 45 fps. Steps, cheapest look-loss first:
+    // softer refraction and no colour split, then fewer edge samples, smaller glow and
+    // no shadows, then a lower drawing resolution, then no glow.
+    const ctx = renderer.getContext();
+    const timer = ctx.getExtension('EXT_disjoint_timer_query_webgl2');
+    let queries = [], gpuMs = [], lastGpu = 0, overs = 0;
+    let graceUntil = performance.now() + 2000; // first frames pay for uploads and shader builds: don't judge them
+    const stepDown = () => {
+        if (quality <= 0) return;
+        quality--;
+        if (quality === 2) {
+            renderer.transmissionResolutionScale = coarse ? 0.33 : 0.45;
+            glass.dispersion = 0; glass.needsUpdate = true;
+        }
+        if (quality === 1) {
+            for (const t of [composer.renderTarget1, composer.renderTarget2]) { t.samples = 2; t.dispose(); }
+            // cheaper shadows, without switching them off (that would rebuild every shader)
+            key.shadow.mapSize.set(512, 512); key.shadow.map?.dispose(); key.shadow.map = null;
+            renderer.shadowMap.autoUpdate = false; shadowEvery = 2;
+            bloomScale = 0.33;
+            renderScale = 0.85;
+        }
+        if (quality === 0) { bloom.enabled = false; renderScale = 0.7; }
+        resize();
+    };
+    const readTimers = () => {
+        queries = queries.filter((qy) => {
+            if (!ctx.getQueryParameter(qy, ctx.QUERY_RESULT_AVAILABLE)) return true;
+            if (!ctx.getParameter(timer.GPU_DISJOINT_EXT)) gpuMs.push(ctx.getQueryParameter(qy, ctx.QUERY_RESULT) / 1e6);
+            ctx.deleteQuery(qy);
+            return false;
+        });
+        const need = calib ? 8 : 30;
+        if (gpuMs.length >= need) {
+            gpuMs.sort((a, b) => a - b);
+            lastGpu = gpuMs[Math.floor(need / 2)];
+            if (calib) {
+                // test run: settle the level now, a step per reading, before anyone sees the story
+                if (lastGpu > 11 && quality > 0 && calib.rounds++ < 4) stepDown();
+                else endCalibration();
+            } else {
+                // two slow readings in a row (about a second of drawing) before giving anything up
+                overs = performance.now() < graceUntil ? 0 : lastGpu > 11 ? overs + 1 : 0;
+                if (overs >= 2) { stepDown(); overs = 0; }
+            }
+            gpuMs = [];
+        }
+    };
+    // Test run (after the intro, while the visitor is still in the hero): draw the busy
+    // honeycomb frame off-screen for a moment, time it, and pick the quality level then,
+    // so the story never changes quality (and briefly stutters) while it's being watched.
+    let calib = null, wanted = true;
+    const endCalibration = () => {
+        if (!calib) return;
+        T = calib.T; target = calib.target;
+        calib = null;
+        active = wanted;
+        graceUntil = performance.now() + 500;
+        overs = 0;
+    };
+    const calibrate = () => {
+        if (!timer || calib || active) return; // no chip timing, or already on screen: adapt as it plays
+        calib = { T, target, rounds: 0 };
+        T = target = 5;
+        gpuMs = []; overs = 0;
+        active = true; last = performance.now();
+        setTimeout(endCalibration, 4000); // never longer than this
+    };
+    let skip = false, shadowEvery = 1, shadowTick = 0;
 
     const frame = (now) => {
         raf = requestAnimationFrame(frame);
@@ -508,19 +590,15 @@ export function createScene(canvas, { onFrame } = {}) {
         tilt += (THREE.MathUtils.clamp(vel / 3000, -1, 1) * 0.12 - tilt) * (1 - Math.exp(-dt * 5));
         vel *= Math.exp(-dt * 4);
 
-        // adaptive quality: if frames are slow, save on refraction, then shadows, then bloom,
-        // but never on sharpness
-        frames++;
-        // below ~22 fps counts as slow (30 fps screens and battery-saver modes are fine)
-        if (dt > 0.045) slow++;
-        if (frames === 120) {
-            if (slow > 80 && quality > 0) {
-                quality--;
-                if (quality === 2) renderer.transmissionResolutionScale = 0.4;
-                if (quality === 1) { key.castShadow = false; catcher.visible = false; }
-                if (quality === 0) bloom.enabled = false;
+        if (timer) readTimers();
+        else {
+            frames++;
+            if (dt > 0.022) slow++; // missed 45 fps
+            if (frames === 60) {
+                overs = performance.now() < graceUntil ? 0 : slow > 36 ? overs + 1 : 0;
+                if (overs >= 2) { stepDown(); overs = 0; }
+                frames = 0; slow = 0;
             }
-            frames = 0; slow = 0;
         }
 
         // ---- layout group: story frame, head turn, then the lockup ----
@@ -659,7 +737,8 @@ export function createScene(canvas, { onFrame } = {}) {
         // glass -> flat logo colour (9.5-9.85), then the real logo sits exactly on top
         const pf = easeInOut(seg(T, 9.5, 9.85));
         flat.value = pf;
-        glass.transmission = 0.5 * (1 - pf);
+        // never exactly 0: crossing 0 makes three.js build a different shader mid-scroll (a freeze)
+        glass.transmission = Math.max(0.001, 0.5 * (1 - pf));
         glass.opacity = 1;
         prisms.visible = T < 10.0;
         markMat.uniforms.uOpacity.value = seg(T, 9.8, 9.95);
@@ -724,11 +803,47 @@ export function createScene(canvas, { onFrame } = {}) {
         bokeh.uniforms.aperture.value = ap;
         finish.uniforms.uTime.value = time;
 
-        composer.render();
+        // holding still (no scroll, story settled): only the slow drift moves, so draw every
+        // other frame and leave the graphics chip free for the rest of the page
+        const settled = T === target && Math.abs(vel) < 5;
+        skip = settled ? !skip : false;
+        if (!skip) {
+            const qy = timer && queries.length < 4 ? ctx.createQuery() : null;
+            if (qy) ctx.beginQuery(timer.TIME_ELAPSED_EXT, qy);
+            if (shadowEvery > 1) renderer.shadowMap.needsUpdate = shadowTick++ % shadowEvery === 0;
+            composer.render();
+            if (qy) { ctx.endQuery(timer.TIME_ELAPSED_EXT); queries.push(qy); }
+        }
         onFrame?.(T);
     };
 
     resize();
+    // Warm up: build every shader (including the focus blur used mid-story) and draw one
+    // frame now, while the visitor is still in the hero, instead of freezing the first
+    // time the story comes on screen.
+    // The glass without the colour split (a lower quality step) is built here too and kept,
+    // so stepping down later swaps shaders instantly instead of freezing.
+    const glassLite = glass.clone();
+    glassLite.dispersion = 0;
+    glassLite.onBeforeCompile = glass.onBeforeCompile;
+    const warm = () => {
+        bokeh.enabled = true;
+        streak.enabled = true;
+        screens.forEach((m) => { m.visible = true; });
+        const done = () => {
+            try { composer.render(); } catch { /* first real frame will try again */ }
+            bokeh.enabled = false;
+            streak.enabled = false;
+            screens.forEach((m) => { m.visible = false; });
+        };
+        if (!renderer.compileAsync) { done(); return; }
+        prisms.material = glassLite;
+        renderer.compileAsync(scene, camera)
+            .catch(() => {})
+            .then(() => { prisms.material = glass; return renderer.compileAsync(scene, camera); })
+            .then(done, done);
+    };
+    (window.requestIdleCallback || ((fn) => setTimeout(fn, 200)))(warm, { timeout: 1500 });
     // re-measure whenever the canvas itself changes size, not only on window resizes
     const ro = new ResizeObserver(() => resize());
     ro.observe(canvas);
@@ -737,15 +852,21 @@ export function createScene(canvas, { onFrame } = {}) {
     return {
         setTarget: (t, velocity = 0) => { target = Math.max(0, Math.min(T_END, t)); vel = velocity; },
         jump: (t) => { target = T = t; },
-        debug: { glass, key, rimA, rimB, bloom, bokeh, streak, glow, rimGlow, renderer },
-        setActive: (on) => { active = on; last = performance.now(); },
+        debug: { glass, key, rimA, rimB, bloom, bokeh, streak, glow, rimGlow, renderer, composer, stepDown, quality: () => quality, gpu: () => lastGpu },
+        setActive: (on) => {
+            wanted = on;
+            if (calib) { if (on) endCalibration(); return; } // the visitor arrived: stop testing
+            if (on && !active) graceUntil = Math.max(graceUntil, performance.now() + 500);
+            active = on; last = performance.now();
+        },
+        calibrate,
         resize,
         dispose: () => {
             cancelAnimationFrame(raf);
             ro.disconnect();
             composer.dispose(); rt.dispose();
             catcher.geometry.dispose(); catcher.material.dispose();
-            prismGeo.dispose(); glass.dispose(); screenGeo.dispose(); ringGeo.dispose();
+            prismGeo.dispose(); glass.dispose(); glassLite.dispose(); screenGeo.dispose(); ringGeo.dispose();
             screens.forEach((s) => { s.material.map?.dispose(); s.material.dispose(); });
             markTex.dispose(); wordTex.dispose(); markMat.dispose(); wordMat.dispose();
             backdrop.geometry.dispose(); backdrop.material.dispose();

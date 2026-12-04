@@ -17,9 +17,10 @@ export default function Cursor() {
         const rx = gsap.quickTo(ring.current, 'x', { duration: 0.5, ease: 'power3' });
         const ry = gsap.quickTo(ring.current, 'y', { duration: 0.5, ease: 'power3' });
 
+        let shown = false;
         const move = (e) => {
             dx(e.clientX); dy(e.clientY); rx(e.clientX); ry(e.clientY);
-            gsap.to([dot.current, ring.current], { autoAlpha: 1, duration: 0.3, overwrite: 'auto' });
+            if (!shown) { shown = true; gsap.to([dot.current, ring.current], { autoAlpha: 1, duration: 0.3, overwrite: 'auto' }); }
         };
         const over = (e) => {
             const target = e.target.closest?.('[data-cursor], a, button');
@@ -28,7 +29,7 @@ export default function Cursor() {
             ring.current.classList.toggle(styles.hover, !!target && !text);
             ring.current.classList.toggle(styles.labelled, !!text);
         };
-        const leave = () => gsap.to([dot.current, ring.current], { autoAlpha: 0, duration: 0.3 });
+        const leave = () => { shown = false; gsap.to([dot.current, ring.current], { autoAlpha: 0, duration: 0.3, overwrite: 'auto' }); };
         const down = () => gsap.to(ring.current, { scale: 0.8, duration: 0.2 });
         const up = () => gsap.to(ring.current, { scale: 1, duration: 0.4, ease: 'back.out(3)' });
 

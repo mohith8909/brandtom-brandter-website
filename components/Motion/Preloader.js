@@ -65,7 +65,7 @@ export default function Preloader() {
         finish();
         if (immediate || !root.current) { setMode('gone'); return; }
         gsap.to(root.current, {
-            clipPath: 'inset(0% 0% 100% 0%)', duration: 0.8, ease: 'expo.inOut',
+            clipPath: 'inset(0% 0% 100% 0%)', duration: 0.68, ease: 'expo.inOut',
             onComplete: () => setMode('gone'),
         });
     };
@@ -90,7 +90,7 @@ export default function Preloader() {
                 intro = await Promise.race([
                     playLiquidLogo(canvasRef.current, {
                         // hold the finished logo a moment, then reveal the site
-                        onComplete: (info) => (info?.skipped ? exit(true) : gsap.delayedCall(0.3, () => exit())),
+                        onComplete: (info) => (info?.skipped ? exit(true) : gsap.delayedCall(0.15, () => exit())),
                     }),
                     timeout,
                 ]);
@@ -128,11 +128,11 @@ export default function Preloader() {
         const tl = gsap.timeline({ onComplete: () => exit() })
             .from(chars, { yPercent: 120, stagger: 0.025, duration: 0.65, ease: 'power4.out' })
             .to(counter, {
-                v: 100, duration: 1.1, ease: 'power2.inOut',
+                v: 100, duration: 0.6, ease: 'power2.inOut',
                 onUpdate: () => { num.textContent = String(Math.round(counter.v)).padStart(3, '0'); },
             }, 0)
-            .to(bar, { scaleX: 1, duration: 1.1, ease: 'power2.inOut' }, 0)
-            .to(chars, { yPercent: -120, stagger: 0.012, duration: 0.4, ease: 'power3.in' }, '+=0.1')
+            .to(bar, { scaleX: 1, duration: 0.6, ease: 'power2.inOut' }, 0)
+            .to(chars, { yPercent: -120, stagger: 0.012, duration: 0.3, ease: 'power3.in' })
             .to([num, bar], { autoAlpha: 0, duration: 0.3 }, '<');
         return () => tl.kill();
         // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -16,7 +16,7 @@
 
 // The animation is written on a 4.2s timeline (the times above); SPEED plays it faster.
 const TIMELINE = 4.2;
-const SPEED = 1.25;
+const SPEED = 1.6; // 2.6s in all
 /** How long the intro actually lasts, in seconds */
 export const DURATION = TIMELINE / SPEED;
 export const LOGO_SRC = '/assets/cropped-Brandtom.-Logo.svgtransparent.png';

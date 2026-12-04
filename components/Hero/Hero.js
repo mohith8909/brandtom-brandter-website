@@ -99,7 +99,6 @@ export default function Hero() {
 
         // Hero exit: as the hero scrolls away the two headline lines split apart and lift,
         // the words sink, and the water darkens and blurs as if going under the next section
-        const roomy = window.matchMedia('(min-width: 900px) and (pointer: fine)').matches;
         const [lineA, lineB] = q(`.${styles.titleLine}`);
         gsap.timeline({
             // timeline runs 0 -> 1 over the hero's height
@@ -111,7 +110,8 @@ export default function Hero() {
             .to(q(`.${styles.content}`), { yPercent: -22, duration: 0.7 }, 0)
             .to(q(`.${styles.content}`), { autoAlpha: 0, duration: 0.4 }, 0.25)
             .to(q(`.${styles.stageWrap}`), { yPercent: 14, autoAlpha: 0.15, duration: 0.8 }, 0)
-            .to(q(`.${styles.glass}`), { scale: 1.12, ...(roomy ? { filter: 'blur(6px)' } : {}) }, 0)
+            // (no blur here: blurring the full-screen water every frame made scrolling stutter)
+            .to(q(`.${styles.glass}`), { scale: 1.12 }, 0)
             .fromTo(q(`.${styles.sink}`), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.55 }, 0);
 
         // Hand-off to the story below: the full stop of "to Impact." lights up, turns into a

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import styles from './GlassStory.module.css';
 import ThoughtStory from '../ThoughtStory/ThoughtStory';
-import { gsap, ScrollTrigger, prefersReducedMotion } from '../Motion/gsap';
+import { gsap, ScrollTrigger, prefersReducedMotion, whenIntroDone } from '../Motion/gsap';
 
 /*
  * "Glass Mind": the logo story in 3D glass, scrubbed by scroll (scene.js draws it).
@@ -51,7 +51,10 @@ export default function GlassStory() {
     useEffect(() => {
         if (prefersReducedMotion() || !hasWebGL2()) { setLite(true); return; }
         const el = root.current;
-        let scene = null, dead = false, st = null, io = null;
+        let scene = null, dead = false, st = null, io = null, cancelCalib = null;
+        // draw only while the story is on screen and its canvas hasn't faded out below
+        let seen = false, gone = false;
+        const syncActive = () => scene?.setActive(seen && !gone);
         const q = gsap.utils.selector(el);
         const bar = q(`.${styles.barFill}`)[0];
 
@@ -137,6 +140,8 @@ export default function GlassStory() {
                 end: 'bottom 20%',
                 scrub: 0.4,
                 invalidateOnRefresh: true,
+                onLeave: () => { gone = true; syncActive(); },
+                onEnterBack: () => { gone = false; syncActive(); },
             },
         }).fromTo(canvas.current,
             // explicit start values: never record the canvas mid fade-in as its resting state
@@ -155,8 +160,15 @@ export default function GlassStory() {
             el.classList.add(styles.ready);
             if (process.env.NODE_ENV !== 'production') window.__glassScene = scene; // for checking frames while developing
             scene.jump(warp(st.progress));
-            io = new IntersectionObserver(([en]) => scene.setActive(en.isIntersecting), { rootMargin: '100px' });
+            // draw only while some of the story is on screen (the warm-up means no catch-up freeze)
+            // (an edge merely touching the screen counts as "intersecting", so ask for real overlap)
+            io = new IntersectionObserver(([en]) => { seen = en.intersectionRatio > 0; syncActive(); }, { threshold: [0, 0.01] });
             io.observe(el);
+            // once the intro is over and the page is idle, find the right quality level
+            cancelCalib = whenIntroDone(() => {
+                const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 300));
+                idle(() => { if (!dead) scene.calibrate(); }, { timeout: 2500 });
+            });
         });
 
         const onResize = () => scene?.resize();
@@ -165,6 +177,7 @@ export default function GlassStory() {
             dead = true;
             window.removeEventListener('resize', onResize);
             io?.disconnect();
+            cancelCalib?.();
             st?.kill();
             exit.scrollTrigger?.kill();
             exit.kill();
