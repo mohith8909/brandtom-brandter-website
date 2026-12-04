@@ -42,3 +42,6 @@ next-env.d.ts
 
 # local Claude Code config
 .claude/
+
+# design references (storyboards, keyframes): kept locally, not in the repo
+/design/
