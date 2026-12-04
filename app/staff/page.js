@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import Header from '@/components/Header/Header';
+import StaffBar from '@/components/Staff/StaffBar';
 import { authConfig, readSession, SESSION_COOKIE } from '@/lib/staff/auth';
 import styles from '@/components/Staff/Staff.module.css';
 
@@ -23,7 +23,7 @@ export default async function StaffLogin({ searchParams }) {
 
     return (
         <main id="main-content" className={styles.main}>
-            <Header />
+            <StaffBar />
             <section className={styles.login}>
                 <div className={styles.loginCard}>
                     <span className={styles.lock} aria-hidden="true">

@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { STATUSES, statusLabel, isOpen, NOTE_MAX } from '@/lib/staff/statuses';
 import styles from './Staff.module.css';
 
@@ -96,7 +96,19 @@ function DailyEmail({ me }) {
 const telHref = (n) => `tel:${String(n).replace(/[^\d+]/g, '')}`;
 const linkOf = (u) => (String(u).startsWith('http') ? u : `https://${u}`);
 
-function Contacts({ lead, record, providers, onRecord }) {
+// what the background lookup is doing for one lead that has no contacts yet
+function lookupText(lead, lookup) {
+    if (lookup.failed?.[lead.key]) return { failed: true, text: `Couldn’t look this up: ${lookup.failed[lead.key].message}. ` };
+    if (lookup.current === lead.key) return { text: 'Looking up now… ' };
+    const i = lookup.queued?.indexOf(lead.key) ?? -1;
+    if (i >= 0) {
+        const wait = i === 0 ? 'next in line' : `${i} ${i === 1 ? 'company' : 'companies'} ahead`;
+        return { text: `Queued for a free lookup (${wait}${lookup.paused ? ', paused until the next hour' : ''}). ` };
+    }
+    return { text: 'Not looked up yet. ' };
+}
+
+function Contacts({ lead, record, providers, onRecord, lookup }) {
     const paid = [providers.apollo && 'Apollo company details', providers.hunter && 'a Hunter email search'].filter(Boolean);
     const [busy, setBusy] = useState('');
     const [err, setErr] = useState('');
@@ -112,15 +124,18 @@ function Contacts({ lead, record, providers, onRecord }) {
     };
 
     if (!record) {
+        const state = busy === 'fetch' ? { text: 'Looking up now… ' } : lookupText(lead, lookup);
         return (
             <div className={styles.contactsBox}>
                 <span className={styles.contactsLabel}>Contacts</span>
-                <p className={styles.contactsWait}>
-                    {lead.level !== 'watch' && !lead.quiet ? 'Being looked up in the background… ' : 'Not looked up yet. '}
-                    <button type="button" className={styles.linkBtn} onClick={fetchNow} disabled={busy === 'fetch'}
-                        title={paid.length ? `Also uses ${paid.join(' and ')} (1 credit each). Saved for everyone.` : undefined}>
-                        {busy === 'fetch' ? 'Looking up…' : 'Get contacts now'}
-                    </button>
+                <p className={`${styles.contactsWait} ${state.failed ? styles.workErr : ''}`}>
+                    {state.text}
+                    {busy !== 'fetch' && lookup.current !== lead.key && (
+                        <button type="button" className={styles.linkBtn} onClick={fetchNow}
+                            title={paid.length ? `Also uses ${paid.join(' and ')} (1 credit each). Saved for everyone.` : undefined}>
+                            {state.failed ? 'Try again' : 'Get contacts now'}
+                        </button>
+                    )}
                 </p>
                 {err && <p className={styles.workErr} role="alert">{err}</p>}
             </div>
@@ -289,34 +304,91 @@ function Work({ lead, state, notes, staff, me, onState, onNote }) {
 
 /* ---------- the list ---------- */
 
-export default function Radar({ leads, signals, pipeline, contacts: savedContacts, providers, me, storage }) {
+const PAGE = 30;
+const SORTS = [
+    { id: 'score', label: 'Strongest first' },
+    { id: 'newest', label: 'Newest news first' },
+    { id: 'followup', label: 'Follow-up date' },
+    { id: 'company', label: 'Company A–Z' },
+];
+
+// "Raised funding +3 · South India +2 · more stories +1.5", from the server's score breakdown
+function whyText(lead, signals) {
+    const w = lead.why;
+    if (!w) return lead.quiet ? 'Kept on the list because the team is working on it; no recent news.' : '';
+    const bits = w.parts.map((p) => `${signals[p.type] || p.type} +${p.pts}`);
+    if (w.south) bits.push(`South India +${w.south}`);
+    if (w.extra) bits.push(`more stories +${w.extra}`);
+    return `Score ${lead.score}: ${bits.join(' · ')}. Fresher news counts for more.`;
+}
+
+export default function Radar({ leads, signals, pipeline, contacts: savedContacts, providers, lookup: savedLookup, me, storage }) {
     const [level, setLevel] = useState('all');
     const [type, setType] = useState('');
     const [south, setSouth] = useState(false);
     const [pipe, setPipe] = useState('open');
     const [mine, setMine] = useState(false);
     const [q, setQ] = useState('');
-    const [open, setOpen] = useState(() => new Set());
+    const [sort, setSort] = useState('score');
+    const [showQuiet, setShowQuiet] = useState(false);
+    const [limit, setLimit] = useState(PAGE);
+    const [rows, setRows] = useState(() => new Set());     // leads opened up
+    const [seen, setSeen] = useState(() => new Set());     // opened at least once (kept mounted so drafts survive)
+    const [stories, setStories] = useState(() => new Set());
     const [states, setStates] = useState(pipeline.states);
     const [notes, setNotes] = useState(pipeline.notes);
     const [contacts, setContacts] = useState(savedContacts || {});
+    const [lookup, setLookup] = useState(savedLookup || { queued: [], current: null, failed: {}, paused: false });
     const [region, setRegion] = useState('');
     const [city, setCity] = useState('');
+    const since = useRef(Math.max(0, ...Object.values(savedContacts || {}).map((r) => r?.fetchedAt || 0)));
+
+    const openRow = (key, on) => {
+        setRows((s) => { const n = new Set(s); if (on ?? !n.has(key)) n.add(key); else n.delete(key); return n; });
+        setSeen((s) => (s.has(key) ? s : new Set(s).add(key)));
+    };
 
     // links from the morning email open the radar on one company
     useEffect(() => {
+        const openMatches = (company) => {
+            const c = company.toLowerCase();
+            leads.filter((l) => l.company.toLowerCase() === c).forEach((l) => openRow(l.key, true));
+        };
         const fromUrl = new URLSearchParams(window.location.search).get('q');
-        if (fromUrl) { setQ(fromUrl); setPipe('any'); }
+        if (fromUrl) { setQ(fromUrl); setPipe('any'); openMatches(fromUrl); }
         // a lead mentioned in the team chat
         const onFind = (e) => {
             const company = e.detail?.company;
             if (!company) return;
             setQ(company); setPipe('any'); setLevel('all'); setType(''); setSouth(false); setMine(false); setRegion(''); setCity('');
+            openMatches(company);
             setTimeout(() => document.querySelector('ol[data-leads] > li')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
         };
         window.addEventListener('bb-radar-find', onFind);
         return () => window.removeEventListener('bb-radar-find', onFind);
-    }, []);
+    }, [leads]);
+
+    // while background lookups are running, pick up their results and progress
+    const lookupBusy = Boolean(lookup.queued?.length || lookup.current);
+    useEffect(() => {
+        if (!lookupBusy) return undefined;
+        const t = setInterval(async () => {
+            if (document.hidden) return;
+            try {
+                const res = await fetch(`/api/staff/contacts?since=${since.current}`, { cache: 'no-store' });
+                if (!res.ok) return;
+                const data = await res.json();
+                if (!data.ok) return;
+                const recs = data.contacts || {};
+                if (Object.keys(recs).length) {
+                    since.current = Math.max(since.current, ...Object.values(recs).map((r) => r?.fetchedAt || 0));
+                    setContacts((c) => ({ ...c, ...recs }));
+                }
+                setLookup(data.state);
+            } catch { /* try again next time */ }
+        }, 15000);
+        return () => clearInterval(t);
+    }, [lookupBusy]);
 
     // states and their cities, busiest first, for the place filters
     const places = useMemo(() => {
@@ -333,6 +405,7 @@ export default function Radar({ leads, signals, pipeline, contacts: savedContact
         : places.cities), [places, region, leads]);
 
     const statusOf = (key) => states[key]?.status || 'new';
+    const nameOf = (email) => (email === me.email ? 'You' : first(pipeline.staff.find((p) => p.email === email)?.name || nameFromEmail(email)));
 
     const counts = useMemo(() => ({
         hot: leads.filter((l) => l.level === 'hot').length,
@@ -342,9 +415,16 @@ export default function Radar({ leads, signals, pipeline, contacts: savedContact
         due: leads.filter((l) => { const s = states[l.key]; return s?.owner === me.email && s.followUp && isOpen(s.status) && dayStart(s.followUp) <= dayStart(); }).length,
     }), [leads, states, me.email]);
 
-    const shown = useMemo(() => {
+    // a "watch" lead nobody is working on: weak or old signs, hidden unless asked for
+    const isQuiet = (l) => {
+        if (l.level !== 'watch') return false;
+        const s = states[l.key];
+        return !(s && (s.status !== 'new' || s.owner)) && !notes[l.key]?.length;
+    };
+
+    const { shown, hiddenQuiet } = useMemo(() => {
         const needle = q.trim().toLowerCase();
-        return leads.filter((l) => {
+        const base = leads.filter((l) => {
             const st = states[l.key]?.status || 'new';
             return (level === 'all' || l.level === level)
                 && (!type || l.types.includes(type))
@@ -355,15 +435,33 @@ export default function Radar({ leads, signals, pipeline, contacts: savedContact
                 && (!mine || states[l.key]?.owner === me.email)
                 && (!needle || l.company.toLowerCase().includes(needle) || l.signals.some((s) => s.title.toLowerCase().includes(needle)));
         });
-    }, [leads, level, type, south, region, city, pipe, mine, q, states, me.email]);
+        // a search finds every company, quiet or not
+        const list = showQuiet || needle ? base : base.filter((l) => !isQuiet(l));
+        const fu = (l) => states[l.key]?.followUp || Infinity;
+        if (sort === 'newest') list.sort((a, b) => b.latest - a.latest);
+        else if (sort === 'company') list.sort((a, b) => a.company.localeCompare(b.company));
+        else if (sort === 'followup') list.sort((a, b) => fu(a) - fu(b) || b.score - a.score);
+        // 'score': the server's order (strongest, then newest)
+        return { shown: list, hiddenQuiet: base.length - list.length };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [leads, level, type, south, region, city, pipe, mine, q, states, notes, me.email, showQuiet, sort]);
+
+    // a new filter starts from the top of the list
+    useEffect(() => { setLimit(PAGE); }, [level, type, south, region, city, pipe, mine, q, showQuiet, sort]);
 
     // which kinds of sign actually appear, for the filter chips
     const presentTypes = useMemo(() => Object.keys(signals).filter((t) => leads.some((l) => l.types.includes(t))), [leads, signals]);
 
-    const toggle = (key) => setOpen((s) => { const n = new Set(s); if (n.has(key)) n.delete(key); else n.add(key); return n; });
+    const toggleStories = (key) => setStories((s) => { const n = new Set(s); if (n.has(key)) n.delete(key); else n.add(key); return n; });
     const onState = (key, st) => setStates((s) => { const n = { ...s }; if (st) n[key] = st; else delete n[key]; return n; });
-    const onRecord = (key, rec) => setContacts((c) => ({ ...c, [key]: rec }));
+    const onRecord = (key, rec) => {
+        setContacts((c) => ({ ...c, [key]: rec }));
+        setLookup((lk) => { if (!lk.failed?.[key]) return lk; const failed = { ...lk.failed }; delete failed[key]; return { ...lk, failed }; });
+    };
     const onNote = (key, note) => setNotes((s) => ({ ...s, [key]: [note, ...(s[key] || [])] }));
+
+    const page = shown.slice(0, limit);
+    const allOpen = page.length > 0 && page.every((l) => rows.has(l.key));
 
     return (
         <div className={styles.radar}>
@@ -429,65 +527,113 @@ export default function Radar({ leads, signals, pipeline, contacts: savedContact
                 ))}
             </div>
 
-            <p className={styles.count} aria-live="polite">{shown.length} {shown.length === 1 ? 'company' : 'companies'}{mine ? ' assigned to you' : ''}</p>
+            <div className={styles.listBar}>
+                <p className={styles.count} aria-live="polite">
+                    {shown.length} {shown.length === 1 ? 'company' : 'companies'}{mine ? ' assigned to you' : ''}
+                    {hiddenQuiet > 0 && <> · <button type="button" className={styles.linkBtn} onClick={() => setShowQuiet(true)}>show {hiddenQuiet} quiet {hiddenQuiet === 1 ? 'lead' : 'leads'}</button></>}
+                    {showQuiet && !q.trim() && <> · <button type="button" className={styles.linkBtn} onClick={() => setShowQuiet(false)}>hide quiet leads</button></>}
+                </p>
+                <div className={styles.listTools}>
+                    {page.length > 0 && (
+                        <button type="button" className={styles.linkBtn}
+                            onClick={() => page.forEach((l) => openRow(l.key, !allOpen))}>
+                            {allOpen ? 'Close all' : 'Open all'}
+                        </button>
+                    )}
+                    <label className={styles.field}>
+                        <span className="sr-only">Sort leads</span>
+                        <select value={sort} onChange={(e) => setSort(e.target.value)}>
+                            {SORTS.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
+                        </select>
+                    </label>
+                </div>
+            </div>
 
             {shown.length === 0 ? (
-                <p className={styles.empty}>{leads.length ? 'No leads match these filters.' : 'No leads yet. They appear as the news comes in.'}</p>
+                <p className={styles.empty}>
+                    {!leads.length ? 'No leads yet. They appear as the news comes in.'
+                        : hiddenQuiet ? 'Only quiet leads match these filters.' : 'No leads match these filters.'}
+                    {hiddenQuiet > 0 && <> <button type="button" className={styles.linkBtn} onClick={() => setShowQuiet(true)}>Show them</button></>}
+                </p>
             ) : (
                 <ol className={styles.leads} data-leads>
-                    {shown.map((l) => {
-                        const isOpenList = open.has(l.key);
+                    {page.map((l) => {
+                        const opened = rows.has(l.key);
                         const [top, ...more] = l.signals;
                         const st = statusOf(l.key);
+                        const s = states[l.key];
+                        const due = s?.followUp && isOpen(st) ? dayStart(s.followUp) <= dayStart() : false;
+                        const why = whyText(l, signals);
                         return (
-                            <li key={l.key} className={`${styles.lead} ${styles[l.level]} ${st === 'nofit' ? styles.dim : ''} ${st === 'won' ? styles.wonLead : ''}`}>
-                                <div className={styles.leadHead}>
-                                    <span className={styles.level}>{l.level === 'hot' ? 'Hot' : l.level === 'warm' ? 'Warm' : 'Watch'}</span>
-                                    <h2 className={styles.company}>{l.company}</h2>
-                                    {l.south && <span className={styles.south}>South India</span>}
-                                    {(l.cities?.length > 0 || l.states?.length > 0) && (
-                                        <span className={styles.place}>{[...new Set([l.cities?.[0], l.states?.[0]].filter(Boolean))].join(', ')}{(l.cities?.length || 0) > 1 ? ` +${l.cities.length - 1}` : ''}</span>
-                                    )}
-                                    {st !== 'new' && <span className={styles.statusTag} data-status={st}>{statusLabel(st)}</span>}
-                                    <span className={styles.when}>{l.quiet ? `no news lately · updated ${ago(l.latest)}` : ago(l.latest)}</span>
-                                </div>
-                                {l.types.length > 0 && (
-                                    <ul className={styles.signs}>
-                                        {l.types.map((t) => (
-                                            <li key={t} className={styles.sign} style={{ '--c': COLORS[t] }}><span className={styles.dot} aria-hidden="true" />{signals[t]}</li>
-                                        ))}
-                                    </ul>
-                                )}
-                                {top && (
-                                    <a className={styles.story} href={top.link} target="_blank" rel="noopener noreferrer" data-transition="manual">
-                                        <span>{top.title}</span>
-                                        <small>{top.source} · {fmt(top.date)}</small>
-                                        <span className="sr-only"> (opens in a new tab)</span>
-                                    </a>
-                                )}
-                                {more.length > 0 && (
-                                    <>
-                                        <button type="button" className={styles.more} aria-expanded={isOpenList} onClick={() => toggle(l.key)}>
-                                            {isOpenList ? 'Hide' : `${more.length} more ${more.length === 1 ? 'story' : 'stories'}`}
-                                        </button>
-                                        {isOpenList && (
-                                            <ul className={styles.moreList}>
-                                                {more.map((s) => (
-                                                    <li key={s.link}>
-                                                        <a href={s.link} target="_blank" rel="noopener noreferrer" data-transition="manual">{s.title}</a>
-                                                        <small> · {s.source} · {fmt(s.date)}</small>
-                                                    </li>
+                            <li key={l.key} className={`${styles.lead} ${styles[l.level]} ${opened ? styles.leadOpen : ''} ${st === 'nofit' ? styles.dim : ''} ${st === 'won' ? styles.wonLead : ''}`}>
+                                <h2 className={styles.leadTitle}>
+                                    <button type="button" className={styles.leadToggle} aria-expanded={opened} aria-controls={`lead-${l.key}`} onClick={() => openRow(l.key)}>
+                                        <span className={styles.level}>{l.level === 'hot' ? 'Hot' : l.level === 'warm' ? 'Warm' : 'Watch'}</span>
+                                        <span className={styles.company}>{l.company}</span>
+                                        {l.south && <span className={styles.south}>South India</span>}
+                                        {(l.cities?.length > 0 || l.states?.length > 0) && (
+                                            <span className={styles.place}>{[...new Set([l.cities?.[0], l.states?.[0]].filter(Boolean))].join(', ')}{(l.cities?.length || 0) > 1 ? ` +${l.cities.length - 1}` : ''}</span>
+                                        )}
+                                        {l.types[0] && (
+                                            <span className={styles.topSign} style={{ '--c': COLORS[l.types[0]] }}>
+                                                <span className={styles.dot} aria-hidden="true" />{signals[l.types[0]]}{l.types.length > 1 ? ` +${l.types.length - 1}` : ''}
+                                            </span>
+                                        )}
+                                        {st !== 'new' && <span className={styles.statusTag} data-status={st}>{statusLabel(st)}</span>}
+                                        {s?.owner && <span className={styles.ownerTag}>{nameOf(s.owner)}</span>}
+                                        {s?.followUp && isOpen(st) && <span className={`${styles.due} ${due ? styles.dueNow : ''}`}>{followUpText(s.followUp)}</span>}
+                                        <span className={styles.when}>{l.quiet ? `no news lately · ${ago(l.latest)}` : ago(l.latest)}</span>
+                                        <span className={styles.chev} aria-hidden="true" />
+                                    </button>
+                                </h2>
+                                {seen.has(l.key) && (
+                                    <div id={`lead-${l.key}`} className={styles.leadBody} hidden={!opened}>
+                                        {why && <p className={styles.why}>{why}</p>}
+                                        {l.types.length > 1 && (
+                                            <ul className={styles.signs}>
+                                                {l.types.map((t) => (
+                                                    <li key={t} className={styles.sign} style={{ '--c': COLORS[t] }}><span className={styles.dot} aria-hidden="true" />{signals[t]}</li>
                                                 ))}
                                             </ul>
                                         )}
-                                    </>
+                                        {top && (
+                                            <a className={styles.story} href={top.link} target="_blank" rel="noopener noreferrer" data-transition="manual">
+                                                <span>{top.title}</span>
+                                                <small>{top.source} · {fmt(top.date)}</small>
+                                                <span className="sr-only"> (opens in a new tab)</span>
+                                            </a>
+                                        )}
+                                        {more.length > 0 && (
+                                            <>
+                                                <button type="button" className={styles.more} aria-expanded={stories.has(l.key)} onClick={() => toggleStories(l.key)}>
+                                                    {stories.has(l.key) ? 'Hide' : `${more.length} more ${more.length === 1 ? 'story' : 'stories'}`}
+                                                </button>
+                                                {stories.has(l.key) && (
+                                                    <ul className={styles.moreList}>
+                                                        {more.map((x) => (
+                                                            <li key={x.link}>
+                                                                <a href={x.link} target="_blank" rel="noopener noreferrer" data-transition="manual">{x.title}</a>
+                                                                <small> · {x.source} · {fmt(x.date)}</small>
+                                                            </li>
+                                                        ))}
+                                                    </ul>
+                                                )}
+                                            </>
+                                        )}
+                                        <Work lead={l} state={s} notes={notes[l.key] || []} staff={pipeline.staff} me={me} onState={onState} onNote={onNote} />
+                                        <Contacts lead={l} record={contacts[l.key]} providers={providers} onRecord={onRecord} lookup={lookup} />
+                                    </div>
                                 )}
-                                <Work lead={l} state={states[l.key]} notes={notes[l.key] || []} staff={pipeline.staff} me={me} onState={onState} onNote={onNote} />
-                                <Contacts lead={l} record={contacts[l.key]} providers={providers} onRecord={onRecord} />
                             </li>
                         );
                     })}
                 </ol>
+            )}
+
+            {shown.length > limit && (
+                <button type="button" className={styles.showMore} onClick={() => setLimit((n) => n + PAGE)}>
+                    Show {Math.min(PAGE, shown.length - limit)} more <small>({shown.length - limit} left)</small>
+                </button>
             )}
 
             <p className={styles.note}>

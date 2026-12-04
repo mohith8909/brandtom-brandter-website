@@ -1,10 +1,20 @@
 import { NextResponse } from 'next/server';
 import { staffFrom } from '@/lib/staff/request';
-import { fetchContacts, revealPerson, getContacts } from '@/lib/staff/contacts';
+import { fetchContacts, revealPerson, getContacts, allContacts, lookupState } from '@/lib/staff/contacts';
 import { okKey } from '@/lib/staff/statuses';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
+
+// GET ?since=ms: where the background lookups stand, and records saved since then
+export async function GET(request) {
+    const user = staffFrom(request);
+    if (!user) return NextResponse.json({ ok: false, error: 'signed_out' }, { status: 401 });
+    const since = Number(request.nextUrl.searchParams.get('since')) || 0;
+    const all = await allContacts().catch(() => ({}));
+    const contacts = Object.fromEntries(Object.entries(all).filter(([, rec]) => (rec?.fetchedAt || 0) > since));
+    return NextResponse.json({ ok: true, state: lookupState(), contacts });
+}
 
 // { key, company } fetches a company's contacts now (may use credits);
 // { key, reveal: personId } reveals one person with Apollo (1 credit)

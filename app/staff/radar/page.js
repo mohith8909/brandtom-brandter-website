@@ -1,11 +1,11 @@
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import Header from '@/components/Header/Header';
+import StaffBar from '@/components/Staff/StaffBar';
 import Radar from '@/components/Staff/Radar';
 import { readSession, SESSION_COOKIE } from '@/lib/staff/auth';
 import { getRadar } from '@/lib/staff/radarData';
 import { touchStaff, storageInfo } from '@/lib/staff/pipeline';
-import { providers } from '@/lib/staff/contacts';
+import { providers, lookupState } from '@/lib/staff/contacts';
 import StaffChat from '@/components/Staff/StaffChat';
 import { SIGNALS } from '@/lib/news/leads';
 import styles from '@/components/Staff/Staff.module.css';
@@ -30,7 +30,7 @@ export default async function LeadRadar() {
 
     return (
         <main id="main-content" className={styles.main}>
-            <Header />
+            <StaffBar user={user} />
             <section className={styles.radarPage}>
                 <div className="container">
                     <div className={styles.topbar}>
@@ -42,12 +42,8 @@ export default async function LeadRadar() {
                                 Hot leads have strong, recent signs; South India comes first.
                             </p>
                         </div>
-                        <form action="/api/staff/logout" method="post" className={styles.who}>
-                            <span>Signed in as <b>{user.name}</b><br /><small>{user.email}</small></span>
-                            <button type="submit" className={styles.signOut}>Sign out</button>
-                        </form>
                     </div>
-                    <Radar leads={leads} signals={signals} pipeline={pipeline} contacts={contacts} providers={providers()} me={me} storage={storage} />
+                    <Radar leads={leads} signals={signals} pipeline={pipeline} contacts={contacts} providers={providers()} lookup={lookupState()} me={me} storage={storage} />
                     <StaffChat me={me} leads={leads.map((l) => ({ key: l.key, company: l.company }))} />
                 </div>
             </section>

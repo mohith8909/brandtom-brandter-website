@@ -17,10 +17,10 @@
 
 /* ---------- sign-in ---------- */
 .login {
-    min-height: 100vh;
+    min-height: calc(100vh - 60px);
     display: grid;
     place-items: center;
-    padding: 130px 20px 60px;
+    padding: 60px 20px;
     background:
         radial-gradient(40vw 40vw at 85% 10%, rgba(255, 51, 37, 0.10), transparent 70%),
         radial-gradient(40vw 40vw at 10% 90%, rgba(0, 163, 234, 0.10), transparent 70%),
@@ -124,7 +124,7 @@
 
 /* ---------- Lead Radar ---------- */
 .radarPage {
-    padding: 140px 0 100px;
+    padding: 48px 0 100px;
 }
 
 .topbar {
@@ -1037,4 +1037,236 @@
     .placeFilters label {
         flex: 1;
     }
+}
+
+/* ---------- staff bar (in place of the public site header) ---------- */
+.staffBar {
+    position: sticky;
+    top: 0;
+    z-index: 60;
+    background: var(--c-ink);
+    color: #fff;
+    font-family: var(--font-primary);
+}
+
+.staffBarIn {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    max-width: 1400px;
+    min-height: 60px;
+    margin: 0 auto;
+    padding: 8px clamp(16px, 4vw, 40px);
+}
+
+.barLogo {
+    display: flex;
+    align-items: center;
+}
+
+.barLogo img {
+    width: auto;
+    height: 34px;
+}
+
+.barTool {
+    padding-left: 16px;
+    border-left: 1px solid rgba(255, 255, 255, 0.2);
+    font-size: 0.82rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.75);
+}
+
+.barUser {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-left: auto;
+    font-size: 0.9rem;
+}
+
+.barName {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.barAvatar {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--c-coral);
+    font-weight: 700;
+    font-size: 0.85rem;
+}
+
+.barSignOut {
+    min-height: 36px;
+    padding: 0 14px;
+    border: 1.5px solid rgba(255, 255, 255, 0.25);
+    border-radius: 100px;
+    background: none;
+    color: #fff;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.barSignOut:hover,
+.barSignOut:focus-visible {
+    border-color: #fff;
+}
+
+@media (max-width: 560px) {
+    .barNameText { display: none; }
+    .barTool { display: none; }
+}
+
+/* ---------- list toolbar ---------- */
+.listBar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+    margin-bottom: 12px;
+}
+
+.listBar .count {
+    margin-bottom: 0;
+}
+
+.listTools {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-family: var(--font-primary);
+    font-size: 0.9rem;
+}
+
+/* ---------- one lead: a single row until it is opened ---------- */
+.lead {
+    padding: 0;
+    overflow: hidden;
+}
+
+.leadTitle {
+    margin: 0;
+    font: inherit;
+}
+
+.leadToggle {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 10px;
+    width: 100%;
+    padding: 14px 18px;
+    border: 0;
+    background: none;
+    text-align: left;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+}
+
+.leadToggle:hover {
+    background: #faf9f6;
+}
+
+.leadToggle:focus-visible {
+    outline: 2px solid var(--c-ink);
+    outline-offset: -4px;
+    border-radius: 16px;
+}
+
+.leadToggle .company {
+    font-size: 1.15rem;
+}
+
+.topSign {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border-radius: 100px;
+    background: var(--c-paper);
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+
+.ownerTag {
+    padding: 3px 10px;
+    border-radius: 100px;
+    background: #f1f0ec;
+    font-size: 0.76rem;
+    font-weight: 700;
+}
+
+.ownerTag::before {
+    content: '● ';
+    color: var(--c-royal, #3b2db8);
+}
+
+.leadToggle .due {
+    padding: 3px 10px;
+    font-size: 0.76rem;
+}
+
+.chev {
+    width: 10px;
+    height: 10px;
+    margin-left: 4px;
+    border-right: 2px solid #8a8f99;
+    border-bottom: 2px solid #8a8f99;
+    transform: rotate(45deg) translateY(-3px);
+    transition: transform 0.2s ease;
+}
+
+.leadOpen .chev {
+    transform: rotate(225deg) translate(-2px, -1px);
+}
+
+.leadBody {
+    padding: 4px 22px 20px;
+}
+
+.why {
+    margin: 0 0 12px;
+    font-family: var(--font-primary);
+    font-size: 0.84rem;
+    color: #5b616d;
+}
+
+.showMore {
+    display: block;
+    margin: 18px auto 0;
+    min-height: 46px;
+    padding: 0 24px;
+    border: 1.5px solid rgba(10, 10, 15, 0.14);
+    border-radius: 100px;
+    background: #fff;
+    font-family: var(--font-primary);
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.showMore small {
+    font-weight: 500;
+    color: #6b7180;
+}
+
+.showMore:hover,
+.showMore:focus-visible {
+    border-color: var(--c-ink);
+}
+
+@media (max-width: 640px) {
+    .leadToggle { padding: 12px 14px; }
+    .leadBody { padding: 4px 14px 16px; }
+    .when { margin-left: 0; }
 }
