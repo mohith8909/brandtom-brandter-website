@@ -64,6 +64,15 @@ export default function SmoothScroll() {
 
             // Same page: glide instead of jump, keep the address bar honest
             e.preventDefault();
+            // from the site menu: wait until it has closed and the page has swung back
+            if (document.documentElement.classList.contains('menu-open')) {
+                setTimeout(() => glide(url), 950);
+                return;
+            }
+            glide(url);
+        };
+
+        const glide = (url) => {
             const id = decodeURIComponent(url.hash.slice(1));
             let target;
             if (id) target = scrollToAnchor(id);

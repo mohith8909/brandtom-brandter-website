@@ -574,16 +574,23 @@ export function createScene(canvas, { onFrame } = {}) {
         calib = { T, target, rounds: 0 };
         T = target = 5;
         gpuMs = []; overs = 0;
-        active = true; last = performance.now();
+        active = true; wake();
         setTimeout(endCalibration, 4000); // never longer than this
     };
     let skip = false, shadowEvery = 1, shadowTick = 0;
 
+    // the loop runs only while there is something to draw: off screen it stops altogether
+    // (instead of waking every frame to do nothing) and wake() restarts it
+    const wake = () => {
+        if (raf) return;
+        last = performance.now();
+        raf = requestAnimationFrame(frame);
+    };
     const frame = (now) => {
+        if (!active) { raf = 0; return; }
         raf = requestAnimationFrame(frame);
         const dt = Math.min(0.05, (now - last) / 1000);
         last = now;
-        if (!active) return;
         time += dt;
         T += (target - T) * (1 - Math.exp(-dt * 7));
         if (Math.abs(target - T) < 1e-4) T = target;
@@ -857,7 +864,8 @@ export function createScene(canvas, { onFrame } = {}) {
             wanted = on;
             if (calib) { if (on) endCalibration(); return; } // the visitor arrived: stop testing
             if (on && !active) graceUntil = Math.max(graceUntil, performance.now() + 500);
-            active = on; last = performance.now();
+            active = on;
+            if (on) wake();
         },
         calibrate,
         resize,

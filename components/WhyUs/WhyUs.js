@@ -3,7 +3,7 @@ import { useRef, useState } from 'react';
 import Link from 'next/link';
 import styles from './WhyUs.module.css';
 import SplitReveal from '../Motion/SplitReveal';
-import Magnetic from '../Motion/Magnetic';
+import Tilt3D from '../Motion/Tilt3D';
 import { gsap, useGSAP, prefersReducedMotion } from '../Motion/gsap';
 import { BRIEF_HREF } from '../site';
 
@@ -64,7 +64,7 @@ export default function WhyUs() {
     }, { scope: root });
 
     return (
-        <section ref={root} className={styles.section} data-chapter="Why us">
+        <section ref={root} id="why-us" className={styles.section} data-chapter="Why us">
             <div className={styles.head}>
                 <span className={styles.label}>Why brands choose us</span>
                 <SplitReveal tag="h2" className={styles.heading}>Psychology meets precision</SplitReveal>
@@ -128,12 +128,13 @@ export default function WhyUs() {
                 <article className={`${styles.tile} ${styles.cta}`}>
                     <span className={styles.tag}>Have a brief?</span>
                     <h3 className={styles.ctaTitle}>Let’s make it matter.</h3>
-                    <Magnetic strength={0.35}>
-                        <Link href={BRIEF_HREF} className={styles.ctaBtn}>
-                            <span className="roll"><span>Start a project</span><span aria-hidden="true">Start a project</span></span>
-                            <span aria-hidden="true">→</span>
+                    <Tilt3D strength={0.35}>
+                        <Link href={BRIEF_HREF} className={`${styles.ctaBtn} tilt-face`}>
+                            <span className="tilt-glare" aria-hidden="true" />
+                            <span className="roll tilt-label"><span>Start a project</span><span aria-hidden="true">Start a project</span></span>
+                            <span className="tilt-arrow" aria-hidden="true">→</span>
                         </Link>
-                    </Magnetic>
+                    </Tilt3D>
                 </article>
             </div>
         </section>

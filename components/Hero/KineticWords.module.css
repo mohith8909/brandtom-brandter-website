@@ -99,14 +99,26 @@
 .hex.lime { background: linear-gradient(160deg, #b5ea79, var(--c-lime)); }
 .hex.magenta { background: linear-gradient(160deg, #d0559b, var(--c-magenta)); }
 
-/* Fewer words on small screens so the pile stays below the headline */
+/* The still pile (before the physics starts, or with reduced motion): fewer words on
+   small screens so it stays below the headline. Live, the script picks how many fall. */
 @media (max-width: 900px) {
-    .wideOnly {
+    .stage:not(.live) .wideOnly {
         display: none;
     }
 
     .stage {
         padding-bottom: 70px;
         gap: 8px;
+    }
+}
+
+/* the extra words only where the screen is big enough (still pile only) */
+.stage:not(.live) .largeOnly {
+    display: none;
+}
+
+@media (min-width: 1200px) and (min-height: 800px) {
+    .stage:not(.live) .largeOnly {
+        display: inline-flex;
     }
 }

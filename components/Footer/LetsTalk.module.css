@@ -50,6 +50,7 @@
 }
 
 .word {
+    position: relative;
     font-family: var(--font-primary);
     font-weight: 700;
     font-size: clamp(4rem, 16.5vw, 21rem);
@@ -72,13 +73,27 @@
     display: inline-block;
     transform: translateY(105%);
     color: var(--color-white);
-    transition: color 0.7s ease;
     will-change: transform;
 }
 
-.ch.lit {
-    color: var(--c);
-    transition: color 0.15s ease;
+/* Masked heading: one spectrum mesh, sized to the whole word, seen through each letter.
+   --mh-l/--mh-t are the letter's place in the word, --mh-mx/--mh-my the drift (both set by JS). */
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+    .ch {
+        color: transparent;
+        background-image:
+            radial-gradient(28% 70% at 12% 45%, var(--c-coral), transparent 70%),
+            radial-gradient(26% 80% at 34% 70%, var(--c-magenta), transparent 72%),
+            radial-gradient(24% 70% at 52% 30%, var(--c-plum), transparent 70%),
+            radial-gradient(28% 80% at 70% 60%, var(--c-blue), transparent 72%),
+            radial-gradient(24% 70% at 90% 35%, var(--c-lime), transparent 70%),
+            linear-gradient(#fff, #fff);
+        background-size: calc(var(--mh-w, 100vw) * 1.4) calc(var(--mh-h, 20vw) * 1.6);
+        background-position: calc(var(--mh-mx, -20vw) - var(--mh-l, 0px)) calc(var(--mh-my, -6vw) - var(--mh-t, 0px));
+        background-repeat: no-repeat;
+        -webkit-background-clip: text;
+        background-clip: text;
+    }
 }
 
 .actions {

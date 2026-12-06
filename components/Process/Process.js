@@ -77,7 +77,7 @@ export default function Process() {
 
     return (
         <div className={styles.pinWrap}>
-            <section ref={root} className={styles.process} data-chapter="Process">
+            <section ref={root} id="process" className={styles.process} data-chapter="Process">
             <div className={styles.bgWords} aria-hidden="true" data-velocity="stretch">
                 {STEPS.map((s) => <span key={s.n} className={styles.bgWord} style={{ '--c': s.color }}>{s.title}</span>)}
             </div>

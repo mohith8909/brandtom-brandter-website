@@ -61,12 +61,12 @@ const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const SCATTER = CELLS.map(() => ({ u: rnd(), v: rnd(), r: (rnd() - 0.5) * 120, s: 0.35 + rnd() * 0.75 }));
 
 const STEPS = [
-    { n: '01', name: 'The Thought', line: 'Every brand begins as one thought.', sub: 'Small, fragile, and full of potential.' },
-    { n: '02', name: 'Ideation', line: 'We let it multiply.', sub: 'Workshops, insight and a hundred what-ifs.' },
-    { n: '03', name: 'Strategy', line: 'Then we give it shape.', sub: 'Positioning, audience and one big idea.' },
-    { n: '04', name: 'Craft', line: 'We make it real.', sub: 'Ad films, design, social, packaging, influencers and events.' },
-    { n: '05', name: 'The Brand', line: 'Until it becomes a brand with a mind of its own.', sub: 'Every piece in its place.' },
-    { n: '06', name: 'Impact', line: 'From Thoughts to Impact.', sub: 'Your thought could be next.' },
+    { n: '01', name: 'The Spark', line: 'Every idea starts with a SPARK.', sub: 'Bring us yours, however small it looks.' },
+    { n: '02', name: 'Ideas', line: 'We test it a hundred ways.', sub: 'Research, workshops and every what-if worth asking.' },
+    { n: '03', name: 'Strategy', line: 'Then find the one that wins.', sub: 'One clear position. One audience. One big idea.' },
+    { n: '04', name: 'Craft', line: 'And make it impossible to ignore.', sub: 'Films, design, content and campaigns that stop the scroll.' },
+    { n: '05', name: 'Recall', line: 'Until it lives in people’s minds.', sub: 'Seen once. Remembered everywhere.' },
+    { n: '06', name: 'Impact', line: 'From Thoughts to Impact.', sub: 'Recall, reach and real growth. Your SPARK could be next.' },
 ];
 
 const LAYOUTS = {
@@ -153,6 +153,8 @@ export default function ThoughtStory() {
                     scrub: 0.8,
                     pin: true,
                     onUpdate: (self) => gsap.set(bar, { scaleX: self.progress }),
+                    // while pinned, the floating buttons step aside (see their CSS)
+                    onToggle: (self) => document.documentElement.classList.toggle('story-pinned', self.isActive),
                 },
             });
 
@@ -231,15 +233,15 @@ export default function ThoughtStory() {
             tl.to(cta, { autoAlpha: 1, y: 0, duration: 0.5 }, 11);
             tl.to({}, { duration: 0.6 }, 11.9); // a short hold on the final frame
 
-            return () => tl.scrollTrigger?.kill();
+            return () => { tl.scrollTrigger?.kill(); document.documentElement.classList.remove('story-pinned'); };
         });
         return () => mm.revert();
     }, { scope: root });
 
     return (
         <div className={styles.pinWrap}>
-            <section ref={root} className={styles.story} data-chapter="Our Story" aria-labelledby={`${uid}-h`}>
-                <h2 id={`${uid}-h`} className={styles.srOnly}>How one thought becomes a brand</h2>
+            <section ref={root} id="story" className={styles.story} data-chapter="Our Story" aria-labelledby={`${uid}-h`}>
+                <h2 id={`${uid}-h`} className={styles.srOnly}>How one idea becomes a brand</h2>
                 <div className={styles.glow} aria-hidden="true" />
 
                 <svg className={styles.stage} viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid meet" aria-hidden="true">

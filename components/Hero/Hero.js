@@ -4,7 +4,7 @@ import Link from 'next/link';
 import styles from './Hero.module.css';
 import KineticWords from './KineticWords';
 import HeroGlass from './HeroGlass';
-import Magnetic from '../Motion/Magnetic';
+import Tilt3D from '../Motion/Tilt3D';
 import { gsap, useGSAP, prefersReducedMotion, whenIntroDone } from '../Motion/gsap';
 import { BRIEF_HREF } from '../site';
 
@@ -198,19 +198,21 @@ export default function Hero() {
                     ))}
                 </h1>
 
-                <div className={styles.row}>
+                {/* the falling words pile up below this row (KineticWords measures it) */}
+                <div className={styles.row} data-pile-ceiling>
                     <p className={`${styles.subtitle} ${styles.fadeUp}`}>
                         A full-spectrum marketing agency from Chennai. Strategy, stories and campaigns,
                         built to collide with culture and leave a mark.
                     </p>
 
                     <div className={`${styles.ctas} ${styles.fadeUp}`}>
-                        <Magnetic strength={0.3}>
-                            <Link href={BRIEF_HREF} className={styles.ctaPrimary}>
-                                <span className="roll"><span>Start a project</span><span aria-hidden="true">Start a project</span></span>
-                                <span className={styles.ctaArrow} aria-hidden="true">→</span>
+                        <Tilt3D strength={0.3}>
+                            <Link href={BRIEF_HREF} className={`${styles.ctaPrimary} tilt-face`}>
+                                <span className="tilt-glare" aria-hidden="true" />
+                                <span className="roll tilt-label"><span>Start a project</span><span aria-hidden="true">Start a project</span></span>
+                                <span className={`${styles.ctaArrow} tilt-arrow`} aria-hidden="true">→</span>
                             </Link>
-                        </Magnetic>
+                        </Tilt3D>
                         <Link href="/services" className={styles.ctaGhost}>
                             <span className="roll"><span>Explore services</span><span aria-hidden="true">Explore services</span></span>
                         </Link>

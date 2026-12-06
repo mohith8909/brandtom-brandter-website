@@ -9,6 +9,10 @@ import Process from '@/components/Process/Process';
 import WhyUs from '@/components/WhyUs/WhyUs';
 import Footer from '@/components/Footer/Footer';
 
+export const metadata = {
+  alternates: { canonical: '/' },
+};
+
 export default function Home() {
   return (
     <main id="main-content">

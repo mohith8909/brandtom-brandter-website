@@ -9,11 +9,14 @@ import styles from './Preloader.module.css';
  *   glass   - "Liquid Glass": the real logo artwork flows in as liquid glass (a WebGL2
  *             shader, components/Motion/LiquidLogo.js) and settles into the exact logo
  *   classic - letter-by-letter wordmark with a counter, if WebGL is unavailable
- * Visitors with reduced motion switched on skip straight to the site; a script in <head>
+ * Visitors with reduced motion switched on, and anyone who saw it in the last 14 days, skip
+ * straight to the site; a script in <head>
  * (app/layout.js) hides this overlay before paint for them. "Skip intro" is always available.
  */
 
 const WORD = 'BRANDTOM & BRANDTER';
+
+const SEEN_KEY = 'bb:intro-seen'; // returning visitors (seen in the last 14 days) go straight in
 
 const finish = () => {
     window.__bbIntroDone = true;
@@ -28,8 +31,9 @@ export default function Preloader() {
 
     // Decide what to play
     useEffect(() => {
-        // reduced motion, and the staff pages (people go there to work, not for the show)
-        if (prefersReducedMotion() || window.location.pathname.startsWith('/staff')) {
+        // reduced motion, the staff pages (people go there to work, not for the show), and
+        // returning visitors (the <head> script in app/layout.js decides, before paint)
+        if (prefersReducedMotion() || window.location.pathname.startsWith('/staff') || document.documentElement.classList.contains('intro-skip')) {
             finish();
             setMode('gone');
             return;
@@ -62,6 +66,8 @@ export default function Preloader() {
 
     // Exit: wipe the overlay up and reveal the site
     const exit = (immediate = false) => {
+        // remember only an intro that actually played, so it comes back after 14 days
+        try { localStorage.setItem(SEEN_KEY, String(Date.now())); } catch { /* storage blocked */ }
         finish();
         if (immediate || !root.current) { setMode('gone'); return; }
         gsap.to(root.current, {

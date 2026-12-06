@@ -8,7 +8,7 @@ export default function ContactMap() {
     const office = OFFICES.find((o) => o.city === city) || OFFICES[0];
 
     return (
-        <section className={styles.mapSection} data-chapter="Find us">
+        <section id="find-us" className={styles.mapSection} data-chapter="Find us">
             <div className={styles.tabs} role="group" aria-label="Show office on the map">
                 {OFFICES.map((o) => (
                     <button key={o.city} type="button" aria-pressed={o.city === city}

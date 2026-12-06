@@ -19,7 +19,7 @@ const TIMELINE = 4.2;
 const SPEED = 1.6; // 2.6s in all
 /** How long the intro actually lasts, in seconds */
 export const DURATION = TIMELINE / SPEED;
-export const LOGO_SRC = '/assets/cropped-Brandtom.-Logo.svgtransparent.png';
+export const LOGO_SRC = '/assets/opt/brandtom-mark.webp';
 const LOGO_W = 1188, LOGO_H = 378;
 
 export const lockupRect = (W, H) => {

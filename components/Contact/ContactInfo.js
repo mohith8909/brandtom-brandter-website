@@ -5,7 +5,7 @@ import { OFFICES } from '../site';
 
 export default function ContactInfo() {
     return (
-        <section className={styles.infoSection} data-chapter="Get in touch">
+        <section id="get-in-touch" className={styles.infoSection} data-chapter="Get in touch">
             <div className="container">
                 <div className={styles.grid}>
                     <div className={styles.leftCol}>

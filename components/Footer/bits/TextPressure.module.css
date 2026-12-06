@@ -1,0 +1,29 @@
+/* the giant wordmark signing off the page; spread edge to edge */
+.pressure {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    width: 100%;
+    font-family: var(--font-primary);
+    font-weight: 700;
+    line-height: 0.8;
+    white-space: nowrap;
+    user-select: none;
+    pointer-events: none;
+}
+
+.ch {
+    display: inline-block;
+    color: rgba(10, 10, 15, 0.1);
+}
+
+.space {
+    display: inline-block;
+    width: 0.12em;
+}
+
+/* with a mouse: light letters that thicken and take colour as the cursor passes */
+.live .ch {
+    font-weight: var(--w0);
+    color: color-mix(in srgb, var(--c) var(--k, 0%), rgba(10, 10, 15, 0.12));
+}

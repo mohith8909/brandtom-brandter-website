@@ -50,6 +50,9 @@ export default function ScrollProgress() {
             if (name !== lastName) {
                 lastName = name;
                 setChapter({ index: idx + 1, name });
+                // the header capsule shows it too
+                window.__bbChapter = { index: idx + 1, name };
+                window.dispatchEvent(new CustomEvent('bb:chapter', { detail: window.__bbChapter }));
                 if (name) {
                     setLabelOn(true);
                     clearTimeout(hideTimer.current);

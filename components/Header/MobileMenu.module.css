@@ -1,270 +1,608 @@
-/* Full-screen panel under the header bar (the bar stays on top: logo, Let's Talk, close) */
-/* Explicit size, not inset: 0. The header has a backdrop blur, which makes it the frame
-   for fixed children, so inset: 0 would only cover the header bar. */
+/* ---------- the site menu: a glass panel beside the swung-back page ---------- */
+
+/* Explicit size, not inset: 0, so it always matches the screen */
 .menu {
     position: fixed;
     top: 0;
     left: 0;
-    width: 100%;
+    z-index: 1;
+    width: 100vw;
     height: 100vh;
     height: 100dvh;
-    z-index: 1001;
-    background: #08080c;
-    clip-path: circle(0% at calc(100% - 40px) 55px);
+    pointer-events: auto;
     visibility: hidden;
-    transition: clip-path 0.7s cubic-bezier(0.77, 0, 0.175, 1), visibility 0s linear 0.7s;
+    transition: visibility 0s linear 0.9s;
 }
 
-/* Opens as a circle growing from the menu button */
-.open {
-    clip-path: circle(150% at calc(100% - 40px) 55px);
+.open,
+.peek {
     visibility: visible;
-    transition: clip-path 0.7s cubic-bezier(0.77, 0, 0.175, 1), visibility 0s;
+    transition: visibility 0s;
 }
 
-.glow {
+/* the page side darkens; clicking it closes the menu */
+.dim {
     position: absolute;
     inset: 0;
-    pointer-events: none;
+    background: linear-gradient(90deg, rgba(4, 4, 7, 0.25), rgba(4, 4, 7, 0.82) 55%);
+    opacity: 0;
+    transition: opacity 0.7s ease;
+}
+
+.open .dim {
+    opacity: 1;
+}
+
+.sheet {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: min(1100px, 70vw);
+    padding-top: 108px; /* clear of the header capsule */
+    overflow: hidden;
     background:
-        radial-gradient(60vw 60vw at 100% 0%, rgba(255, 51, 37, 0.14), transparent 70%),
-        radial-gradient(70vw 70vw at 0% 100%, rgba(0, 163, 234, 0.12), transparent 70%);
+        radial-gradient(70% 50% at 100% 0%, rgba(255, 51, 37, 0.14), transparent 60%),
+        radial-gradient(60% 50% at 0% 100%, rgba(0, 163, 234, 0.12), transparent 60%),
+        rgb(10, 10, 15);
+    box-shadow: -40px 0 90px rgba(0, 0, 0, 0.55), inset 1px 0 0 rgba(255, 255, 255, 0.07);
+    transform: translateX(102%);
+    transition: transform 0.9s cubic-bezier(0.7, 0, 0.18, 1);
+    touch-action: pan-y;
+}
+
+.open .sheet {
+    transform: none;
 }
 
 .scroll {
     position: relative;
+    z-index: 1;
     height: 100%;
     overflow-y: auto;
     overscroll-behavior: contain;
-    padding: 120px 24px 40px;
     display: flex;
     flex-direction: column;
-    gap: 36px;
-    max-width: 720px;
+    gap: 34px;
+    padding: 6px 56px 40px;
 }
 
-/* Everything rises in, one block after another */
-.pages li,
-.servicesBlock,
-.actions,
-.socials {
-    opacity: 0;
-    transform: translateY(24px);
-    transition: opacity 0.4s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+/* ---------- floating glass hexagons ---------- */
+.hexes {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
 }
 
-.open .pages li,
-.open .servicesBlock,
-.open .actions,
-.open .socials {
-    opacity: 1;
-    transform: none;
-    transition-delay: calc(var(--i) * 55ms + 250ms);
+.hexWrap {
+    position: absolute;
+    width: var(--s);
+    height: calc(var(--s) * 1.155);
+    transform: translate3d(calc(var(--mx, 0) * var(--d) * -1px), calc(var(--my, 0) * var(--d) * -1px), 0);
+    transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Page links */
+.hexFloat {
+    position: absolute;
+    inset: 0;
+    clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+    background:
+        linear-gradient(160deg, rgba(255, 255, 255, 0.22), transparent 45%),
+        linear-gradient(150deg, color-mix(in srgb, var(--c) 60%, transparent), color-mix(in srgb, var(--c) 6%, transparent));
+    opacity: 0.32;
+    animation: float 7s ease-in-out infinite alternate;
+    animation-delay: calc(var(--k) * -1.3s);
+    animation-play-state: paused;
+}
+
+.open .hexFloat {
+    animation-play-state: running;
+}
+
+@keyframes float {
+    from { transform: translateY(-10px) rotate(-6deg); }
+    to { transform: translateY(12px) rotate(8deg); }
+}
+
+/* ---------- pages, with a preview beside them ---------- */
+.top {
+    display: grid;
+    grid-template-columns: 1fr minmax(230px, 330px);
+    align-items: center;
+    gap: 40px;
+}
+
 .pages {
+    margin: 0;
+    padding: 0;
     list-style: none;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
 }
 
 .page {
-    position: relative;
     display: flex;
     align-items: baseline;
-    gap: 16px;
-    padding: 6px 0;
-    color: var(--color-white);
+    gap: 18px;
+    padding: 3px 0;
+    color: #fff;
+    font-family: var(--font-display);
+    font-size: clamp(2.2rem, 3.7vw, 4.2rem);
+    font-weight: 700;
+    line-height: 1.04;
+    letter-spacing: -0.045em;
+    transition: opacity 0.3s ease;
+}
+
+/* the others step back while one is pointed at */
+.pages:hover .page:not(:hover) {
+    opacity: 0.38;
+}
+
+.page:focus-visible {
+    outline: 2px solid var(--c-blue);
+    outline-offset: 4px;
+    border-radius: 6px;
 }
 
 .num {
+    position: relative;
+    min-width: 22px;
     font-family: var(--font-primary);
-    font-size: 0.8rem;
-    font-weight: 500;
+    font-size: 12px;
+    font-weight: 600;
     letter-spacing: 0.1em;
     color: rgba(255, 255, 255, 0.4);
-    font-variant-numeric: tabular-nums;
-    width: 22px;
+    transform: translateY(-0.9em);
+}
+
+/* the page you are on: its number becomes a spectrum hexagon */
+.active .num {
+    color: transparent;
+}
+
+.active .num::after {
+    content: '';
+    position: absolute;
+    left: 4px;
+    top: 50%;
+    width: 11px;
+    height: 12px;
+    margin-top: -6px;
+    background: var(--gradient-spectrum);
+    clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
 }
 
 .label {
-    font-family: var(--font-primary);
-    font-weight: 700;
-    font-size: clamp(2.2rem, 9vw, 3.6rem);
-    letter-spacing: -0.05em;
-    line-height: 1;
-    transition: color 0.3s ease, transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    display: inline-block;
+    white-space: nowrap; /* letters are separate boxes: never break inside a word */
+    perspective: 600px;
+    transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .page:hover .label,
 .page:focus-visible .label {
-    color: var(--c-coral);
-    transform: translateX(6px);
+    transform: translateX(12px);
 }
 
-/* Current page: spectrum text and a hexagon in place of the number */
-.active .label {
+/* each letter flips up into place when the menu opens */
+.ch {
+    display: inline-block;
+    transform-origin: 50% 100%;
+}
+
+/* while a swipe is pulling the menu in, the names wait to flip in once it opens */
+.peek:not(.open) .ch {
+    opacity: 0;
+}
+
+.open .ch {
+    animation: flipIn 0.8s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+    animation-delay: calc(0.3s + var(--i) * 70ms + var(--j) * 16ms);
+}
+
+@keyframes flipIn {
+    from { opacity: 0; transform: translateY(35%) rotateX(-95deg); }
+    to { opacity: 1; transform: none; }
+}
+
+.previewCol {
+    opacity: 0;
+    transform: translateX(40px);
+    transition: opacity 0.6s ease 0.45s, transform 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.45s;
+}
+
+.open .previewCol {
+    opacity: 1;
+    transform: none;
+}
+
+.previewTilt {
+    display: block;
+    width: 100%;
+}
+
+.card {
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    border-radius: 24px;
+    background: #111;
+}
+
+.slide {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transform: scale(1.08);
+    transition: opacity 0.5s ease, transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.slideOn {
+    opacity: 1;
+    transform: none;
+}
+
+.slideImg {
+    object-fit: cover;
+}
+
+.slide::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, transparent 40%, rgba(5, 5, 8, 0.88));
+}
+
+.slideText {
+    position: absolute;
+    left: 24px;
+    right: 24px;
+    bottom: 22px;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    color: #fff;
+}
+
+.slideNum {
+    font-family: var(--font-primary);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
     background: var(--gradient-spectrum);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
+    align-self: flex-start;
 }
 
-.active .num {
-    color: transparent;
-    background: var(--gradient-spectrum);
-    clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
-    width: 12px;
-    height: 13px;
-    margin: 0 5px;
-    align-self: center;
+.slideTitle {
+    font-family: var(--font-display);
+    font-size: 1.7rem;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.05;
 }
 
-/* Services */
+.slideLine {
+    font-family: var(--font-primary);
+    font-size: 0.92rem;
+    color: rgba(255, 255, 255, 0.72);
+}
+
+/* the hovered page's key sections, under its preview */
+.subs {
+    margin-top: 16px;
+}
+
+.subList {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.subList li {
+    animation: subIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(var(--j) * 45ms);
+}
+
+@keyframes subIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: none; }
+}
+
+.sub {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 13px;
+    border-radius: 100px;
+    background: rgba(255, 255, 255, 0.05);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+    color: rgba(255, 255, 255, 0.8);
+    font-family: var(--font-primary);
+    font-size: 13px;
+    font-weight: 500;
+    transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.sub svg {
+    opacity: 0.5;
+    transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+}
+
+.sub:hover,
+.sub:focus-visible {
+    background: rgba(255, 255, 255, 0.1);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+    color: #fff;
+    outline: none;
+}
+
+.sub:hover svg,
+.sub:focus-visible svg {
+    opacity: 1;
+    transform: translate(2px, -2px);
+}
+
+/* ---------- depth: four planes that drift apart as the pointer moves (or the phone tilts) ----------
+   far:   the glass hexagons, softly out of focus, drift against the pointer
+   base:  services and contact rows stay put
+   near:  the page links drift with the pointer
+   front: the preview card and its links float closest, drift most and cast the deepest shadow */
+.pagesCol,
+.previewTilt,
+.subs {
+    transition: translate 1s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pagesCol { translate: calc(var(--mx, 0) * 16px) calc(var(--my, 0) * 10px); }
+.subs { translate: calc(var(--mx, 0) * 26px) calc(var(--my, 0) * 16px); }
+.previewTilt { translate: calc(var(--mx, 0) * 36px) calc(var(--my, 0) * 24px); }
+
+.page {
+    text-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+}
+
+.card {
+    box-shadow: 0 50px 90px -24px rgba(0, 0, 0, 0.8), 0 18px 36px -18px rgba(0, 0, 0, 0.6);
+}
+
+/* every other hexagon sits further back: out of focus and dimmer */
+.hexWrap:nth-child(odd) .hexFloat {
+    filter: blur(3px);
+    opacity: 0.22;
+}
+
+/* ---------- services, actions, offices: fade up after the links ---------- */
+.servicesBlock,
+.bottom {
+    opacity: 0;
+    transform: translateY(16px);
+    transition: opacity 0.5s ease, transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.open .servicesBlock,
+.open .bottom {
+    opacity: 1;
+    transform: none;
+    transition-delay: calc(0.4s + var(--i) * 60ms);
+}
+
 .kicker {
     display: block;
+    margin-bottom: 12px;
     font-family: var(--font-primary);
-    font-size: 0.75rem;
-    letter-spacing: 0.25em;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.18em;
     text-transform: uppercase;
     color: rgba(255, 255, 255, 0.45);
-    margin-bottom: 14px;
 }
 
 .services {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
     list-style: none;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 2px 16px;
 }
 
 .service {
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    gap: 10px;
-    padding: 9px 0;
+    gap: 9px;
+    padding: 9px 15px;
+    border-radius: 100px;
+    background: rgba(255, 255, 255, 0.05);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+    color: rgba(255, 255, 255, 0.86);
     font-family: var(--font-primary);
-    font-size: 0.95rem;
+    font-size: 13.5px;
     font-weight: 500;
-    color: rgba(255, 255, 255, 0.85);
-    transition: color 0.2s ease;
+    transition: background-color 0.25s ease, color 0.25s ease, transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .service:hover,
 .service:focus-visible {
-    color: var(--color-white);
+    background: color-mix(in srgb, var(--c) 28%, transparent);
+    color: #fff;
+    transform: translateY(-2px);
 }
 
 .hex {
-    flex: none;
-    width: 10px;
-    height: 11px;
+    width: 9px;
+    height: 10px;
     background: var(--c);
     clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
 }
 
-/* Start a project, and one-tap contact */
+.bottom {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+    margin-top: auto;
+    padding-top: 24px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
 .actions {
     display: flex;
-    flex-direction: column;
+    flex-wrap: wrap;
+    align-items: center;
     gap: 14px;
 }
 
 .cta {
-    display: flex;
-    justify-content: space-between;
+    display: inline-flex;
     align-items: center;
-    padding: 18px 26px;
+    gap: 10px;
+    padding: 16px 26px;
     border-radius: 100px;
     background: var(--c-coral);
-    color: var(--color-white);
+    color: #fff;
     font-family: var(--font-primary);
     font-weight: 700;
-    font-size: 1.1rem;
-    transition: background 0.3s ease;
+    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease;
 }
 
-.cta:hover,
-.cta:focus-visible {
-    background: var(--color-accent-hover);
+.cta:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 30px rgba(255, 51, 37, 0.35);
 }
 
 .quick {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 10px;
+    display: flex;
+    gap: 8px;
 }
 
 .quickLink {
-    display: flex;
-    justify-content: center;
-    padding: 13px 0;
+    padding: 10px 16px;
     border-radius: 100px;
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    color: var(--color-white);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+    color: #fff;
     font-family: var(--font-primary);
-    font-weight: 500;
-    font-size: 0.92rem;
-    transition: background 0.2s ease, border-color 0.2s ease;
+    font-size: 14px;
+    font-weight: 600;
+    transition: background-color 0.2s ease;
 }
 
-.quickLink:hover,
-.quickLink:focus-visible {
+.quickLink:hover {
     background: rgba(255, 255, 255, 0.08);
-    border-color: rgba(255, 255, 255, 0.4);
 }
 
-/* Socials */
-.socials {
+.meta {
     display: flex;
-    align-items: center;
-    gap: 10px;
-    padding-top: 6px;
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
-    padding-top: 22px;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 12px;
 }
 
-.social {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 42px;
-    height: 42px;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.06);
-    color: var(--color-white);
-    transition: background 0.2s ease;
+.offices {
+    display: flex;
+    gap: 22px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
 }
 
-.social:hover,
-.social:focus-visible {
-    background: var(--c-coral);
+.offices li {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
 }
 
 .city {
-    margin-left: auto;
     font-family: var(--font-primary);
-    font-size: 0.8rem;
-    letter-spacing: 0.08em;
-    color: rgba(255, 255, 255, 0.4);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.45);
 }
 
-@media (max-width: 380px) {
-    .services {
-        grid-template-columns: 1fr;
+.officeTel {
+    color: #fff;
+    font-family: var(--font-primary);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.socials {
+    display: flex;
+    gap: 8px;
+}
+
+.social {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.06);
+    color: #fff;
+    transition: background-color 0.2s ease, transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.social:hover {
+    background: rgba(255, 255, 255, 0.14);
+    transform: translateY(-2px);
+}
+
+/* ---------- tablets and small laptops: wider panel, no preview ---------- */
+@media (max-width: 1100px) {
+    .sheet { width: min(760px, 88vw); padding-top: 96px; }
+    .top { grid-template-columns: 1fr; }
+    .previewCol { display: none; }
+    .scroll { padding: 6px 40px 34px; }
+}
+
+/* ---------- phones: a full-height panel from the right, a sliver of the swung page beside it ---------- */
+@media (max-width: 600px) {
+    .dim { background: linear-gradient(90deg, rgba(4, 4, 7, 0.2), rgba(4, 4, 7, 0.75)); }
+
+    .sheet {
+        width: 88vw;
+        padding-top: 92px;
+        border-radius: 26px 0 0 26px;
+        box-shadow: -30px 0 80px rgba(0, 0, 0, 0.6), inset 1px 0 0 rgba(255, 255, 255, 0.1);
+        transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
     }
+
+    .scroll {
+        gap: 26px;
+        padding: 0 22px calc(24px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .page { font-size: clamp(2rem, 9.5vw, 2.7rem); gap: 14px; }
+    .bottom { flex-direction: column; align-items: stretch; }
+    .actions { flex-direction: column; align-items: stretch; }
+    .cta { justify-content: center; }
+    .quick { justify-content: space-between; }
+    .quickLink { flex: 1; text-align: center; }
+    .meta { align-items: flex-start; }
 }
 
 @media (prefers-reduced-motion: reduce) {
     .menu,
-    .open,
-    .pages li,
+    .dim,
+    .sheet,
+    .previewCol,
     .servicesBlock,
-    .actions,
-    .socials {
-        transition: none !important;
-        transform: none !important;
-    }
+    .bottom,
+    .label,
+    .slide { transition: none; }
+    .subList li { animation: none; }
+    .pagesCol,
+    .previewTilt,
+    .subs { translate: none; }
+    .open .ch,
+    .hexFloat { animation: none; }
 }

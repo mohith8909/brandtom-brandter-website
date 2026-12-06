@@ -6,9 +6,15 @@ import FadeIn from '@/components/UI/FadeIn';
 import SplitReveal from '@/components/Motion/SplitReveal';
 import ServicesGallery from '@/components/ServicesGallery/ServicesGallery';
 
+const TITLE = "Our Services | Brandtom & Brandter";
+const DESCRIPTION = "Explore our full range of marketing solutions, from creative campaigns to digital architecture.";
+
 export const metadata = {
-    title: "Our Services | Brandtom & Brandter",
-    description: "Explore our full range of marketing solutions, from creative campaigns to digital architecture.",
+    title: TITLE,
+    description: DESCRIPTION,
+    alternates: { canonical: '/services' },
+    openGraph: { type: 'website', url: '/services', siteName: 'Brandtom & Brandter', locale: 'en_IN', title: TITLE, description: DESCRIPTION },
+    twitter: { card: 'summary_large_image', title: TITLE, description: DESCRIPTION },
 };
 
 export default function ServicesPage() {
@@ -53,7 +59,7 @@ export default function ServicesPage() {
             slug: "content-production",
             title: "Content Production",
             desc: "Creating engaging ad films, videos, product shots, and social media content that tell your brand’s story and drive audience engagement across platforms.",
-            image: "https://images.unsplash.com/photo-1639426131676-ff5f24493f2c?fm=jpg&q=60&w=3000&auto=format&fit=crop"
+            image: "https://images.unsplash.com/photo-1639426131676-ff5f24493f2c?fm=jpg&q=60&w=1200&auto=format&fit=crop"
         },
         {
             id: "07.",
@@ -87,14 +93,14 @@ export default function ServicesPage() {
 
             <ServicesGallery services={services} />
 
-            <section className={styles.partnershipSection} data-chapter="Partnership">
+            <section id="partnership" className={styles.partnershipSection} data-chapter="Partnership">
                 <div className="container">
                     <span className={styles.label}>OUR PARTNERSHIP</span>
                     <SplitReveal tag="h2" mode="fill" className={styles.partnershipHeading}>The collective driving your growth</SplitReveal>
                 </div>
             </section>
 
-            <section className={styles.howWeHelpSection} data-chapter="How we help">
+            <section id="how-we-help" className={styles.howWeHelpSection} data-chapter="How we help">
                 <div className="container">
                     <FadeIn delay={0.2}>
                         <span className={styles.label}>how we help</span>

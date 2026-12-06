@@ -101,6 +101,7 @@
     line-height: 1;
     letter-spacing: -0.05em;
     color: #fff;
+    text-wrap: balance; /* no single word left alone on the last line */
 }
 
 /* each word slides up from behind its own mask */
@@ -160,7 +161,7 @@
 .bar {
     position: absolute;
     left: 6vw;
-    right: 6vw;
+    right: calc(6vw + 150px); /* the skip button sits at its end */
     bottom: 34px;
     height: 2px;
     background: rgba(255, 255, 255, 0.1);
@@ -175,15 +176,56 @@
     transform-origin: left;
 }
 
-.tick {
+/* one hexagon per part; a roomy invisible hit area makes them easy to click or tap */
+.dot {
     position: absolute;
-    top: -3px;
-    width: 7px;
-    height: 8px;
-    margin-left: -3px;
+    top: 50%;
+    width: 32px;
+    height: 32px;
+    margin: -16px 0 0 -16px;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+}
+
+.dot::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 9px;
+    height: 10px;
+    transform: translate(-50%, -50%);
     background: rgba(255, 255, 255, 0.35);
     clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+    transition: background-color 0.3s, transform 0.3s;
 }
+
+.dot:hover::before,
+.dot:focus-visible::before { transform: translate(-50%, -50%) scale(1.5); }
+.dotOn::before { background: #fff; }
+.dot[aria-current]::before { transform: translate(-50%, -50%) scale(1.4); }
+.dot:focus-visible { outline: 2px solid var(--color-accent, #ff3325); outline-offset: -6px; border-radius: 50%; }
+
+/* the part's name, shown above its dot on hover */
+.dotLabel {
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    transform: translate(-50%, 4px);
+    white-space: nowrap;
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.8);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s, transform 0.2s;
+}
+
+.dot:hover .dotLabel,
+.dot:focus-visible .dotLabel { opacity: 1; transform: translate(-50%, 0); }
 
 .srOnly {
     position: absolute;
@@ -225,7 +267,7 @@
 
     .bar {
         left: 22px;
-        right: 22px;
+        right: 118px;
         bottom: 28px;
     }
 }
@@ -265,4 +307,57 @@
     pointer-events: none;
     background: linear-gradient(to bottom, transparent 55%, var(--c-ink) 100%);
     visibility: hidden;
+}
+
+/* a way straight past the story, at the end of the progress bar */
+.skip {
+    position: absolute;
+    right: 6vw;
+    bottom: 20px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    border-radius: 100px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(10, 10, 15, 0.45);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    color: rgba(255, 255, 255, 0.8);
+    font-family: var(--font-primary);
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    transition: color 0.25s ease, border-color 0.25s ease, background-color 0.25s ease;
+}
+
+.skip:hover,
+.skip:focus-visible {
+    color: #fff;
+    border-color: rgba(255, 255, 255, 0.6);
+    background: rgba(10, 10, 15, 0.7);
+}
+
+.skip:focus-visible {
+    outline: 2px solid var(--c-blue);
+    outline-offset: 2px;
+}
+
+@media (max-aspect-ratio: 1/1) {
+    .skip {
+        right: 22px;
+        bottom: 13px;
+        padding: 7px 13px;
+        font-size: 0.74rem;
+    }
+}
+
+/* coarse pointers: a full-size tap target around the small pill */
+@media (pointer: coarse) {
+    .skip::after {
+        content: '';
+        position: absolute;
+        inset: -8px -4px;
+    }
 }

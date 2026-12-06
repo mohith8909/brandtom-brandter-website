@@ -1,0 +1,40 @@
+.card {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border-radius: 22px;
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(10, 10, 15, 0.04), 0 18px 40px -22px rgba(10, 10, 15, 0.18);
+}
+
+.light,
+.border,
+.edge {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+}
+
+.light {
+    z-index: -1;
+    opacity: 0;
+}
+
+/* a 1px ring: the plain border, and the lit part of it near the cursor */
+.border,
+.edge {
+    z-index: 1;
+    padding: 1px;
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+
+.border {
+    background: rgba(10, 10, 15, 0.09);
+}
+
+.edge {
+    opacity: 0;
+}

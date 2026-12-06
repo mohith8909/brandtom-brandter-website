@@ -48,7 +48,7 @@ export default function Manifesto() {
 
     return (
         <div className={styles.pinWrap}>
-            <section ref={root} className={styles.manifesto} data-chapter="Manifesto">
+            <section ref={root} id="manifesto" className={styles.manifesto} data-chapter="Manifesto">
             <span className={styles.label}>Our belief</span>
             <p className={styles.sentence}>
                 {SENTENCE.map((t, i) =>

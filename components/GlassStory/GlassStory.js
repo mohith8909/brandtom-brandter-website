@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import styles from './GlassStory.module.css';
 import ThoughtStory from '../ThoughtStory/ThoughtStory';
+import { createStepper } from './stepper';
 import { gsap, ScrollTrigger, prefersReducedMotion, whenIntroDone } from '../Motion/gsap';
 
 /*
@@ -14,15 +15,17 @@ import { gsap, ScrollTrigger, prefersReducedMotion, whenIntroDone } from '../Mot
 
 const T_END = 12;
 const STEPS = [
-    { at: 0, n: '01', name: 'The Thought', line: 'Every brand begins as one thought.', sub: 'Small, fragile, and full of potential.', pos: 'mid' },
-    { at: 1.45, n: '02', name: 'Ideation', line: 'We let it multiply.', sub: 'Workshops, insight and a hundred what-ifs.', pos: 'high' },
-    { at: 3.6, n: '03', name: 'Strategy', line: 'Then we give it shape.', sub: 'Positioning, audience and one big idea.', pos: 'low' },
-    { at: 5.3, n: '04', name: 'Craft', line: 'We make it real.', sub: 'Ad films, design, social, packaging, influencers and events.', pos: 'mid', out: 6.85 },
-    { at: 7.75, n: '05', name: 'The Brand', line: 'Until it has a mind of its own.', sub: 'Every piece in its place.', pos: 'high' },
-    { at: 10.2, n: '06', name: 'Impact', line: 'From thoughts to impact.', sub: 'Your thought could be next.', pos: 'mid', cta: true, type: true },
+    { at: 0, n: '01', name: 'The Spark', line: 'Every idea starts with a SPARK.', sub: 'Bring us yours, however small it looks.', pos: 'mid' },
+    { at: 1.45, n: '02', name: 'Ideas', line: 'We test it a hundred ways.', sub: 'Research, workshops and every what-if worth asking.', pos: 'high' },
+    { at: 3.6, n: '03', name: 'Strategy', line: 'Then find the one that wins.', sub: 'One clear position. One audience. One big idea.', pos: 'low' },
+    { at: 5.3, n: '04', name: 'Craft', line: 'And make it impossible to ignore.', sub: 'Films, design, content and campaigns that stop the scroll.', pos: 'mid', out: 6.85 },
+    { at: 7.75, n: '05', name: 'Recall', line: 'Until it lives in people’s minds.', sub: 'Seen once. Remembered everywhere.', pos: 'high' },
+    { at: 10.2, n: '06', name: 'Impact', line: 'From thoughts to impact.', sub: 'Recall, reach and real growth. Your SPARK could be next.', pos: 'mid', cta: true, type: true },
 ];
-// held frames the scroll settles on
-const HOLDS = [0, 0.95, 3.3, 4.85, 6.75, 9.4, T_END];
+// the resting frame of each part: its caption fully in and its scene settled
+const STOPS = [0.95, 2.9, 4.75, 6.45, 9.4, 11.0];
+// held frames the scroll slows down at (the parts, plus the start and the end)
+const HOLDS = [0, ...STOPS, T_END];
 
 // Speed ramps: between two held frames the story moves fast in the middle and slows almost
 // to a stop near each hold, like slow motion. Holds stay where they are, so snapping still works.
@@ -47,6 +50,7 @@ export default function GlassStory() {
     const [lite, setLite] = useState(false);
     const root = useRef(null);
     const canvas = useRef(null);
+    const skipRef = useRef(null);
 
     useEffect(() => {
         if (prefersReducedMotion() || !hasWebGL2()) { setLite(true); return; }
@@ -96,9 +100,9 @@ export default function GlassStory() {
         const endFade = q(`.${styles.endFade}`);
         gsap.set(endFade, { autoAlpha: 0 });
         tl.to(endFade, { autoAlpha: 1, duration: 0.7, ease: 'none' }, 11.2);
-        // 3. the progress bar steps back while the widescreen bars are in
-        tl.to(q(`.${styles.bar}`), { autoAlpha: 0, duration: 0.3 }, 6.75);
-        tl.to(q(`.${styles.bar}`), { autoAlpha: 1, duration: 0.3 }, 10.1);
+        // 3. the progress bar steps back (but stays usable) while the widescreen bars are in
+        tl.to(q(`.${styles.bar}`), { opacity: 0.4, duration: 0.3 }, 6.75);
+        tl.to(q(`.${styles.bar}`), { opacity: 1, duration: 0.3 }, 10.1);
         tl.to({}, { duration: 0.01 }, T_END);
 
         let cine = false;
@@ -107,8 +111,19 @@ export default function GlassStory() {
             cine = on;
             document.documentElement.classList.toggle('cinema', on);
         };
+        // the dot of the part on screen lights up
+        const dots = q(`.${styles.dot}`);
+        let lit = -1;
+        const light = (T) => {
+            let i = -1;
+            STOPS.forEach((t, k) => { if (T >= t - 0.6) i = k; });
+            if (i === lit) return;
+            lit = i;
+            dots.forEach((d, k) => { d.classList.toggle(styles.dotOn, k <= i); d.toggleAttribute('aria-current', k === i); });
+        };
         const onFrame = (T) => {
             tl.time(T, false);
+            light(T);
             setCine(T > 6.8 && T < 10.1 && !!st?.isActive);
             gsap.set(bar, { scaleX: T / T_END });
         };
@@ -121,15 +136,18 @@ export default function GlassStory() {
             end: () => `+=${window.innerHeight * (window.innerWidth < window.innerHeight ? 4.2 : 4.8)}`,
             pin: true,
             refreshPriority: 1,
+            // while the story holds the screen, the floating buttons step aside (see their CSS)
+            onToggle: (self) => document.documentElement.classList.toggle('story-pinned', self.isActive),
             onUpdate: (self) => scene?.setTarget(warp(self.progress), self.getVelocity()),
             onRefresh: (self) => scene?.setTarget(warp(self.progress)),
-            snap: {
-                snapTo: HOLDS.map((h) => h / T_END),
-                duration: { min: 0.35, max: 1.1 },
-                delay: 0.18,
-                ease: 'power2.inOut',
-            },
         });
+        // one scroll moves one part (the dots jump straight to one)
+        const stepper = createStepper({ st, stops: STOPS, tEnd: T_END });
+        const onDot = (e) => {
+            const b = e.target.closest(`.${styles.dot}`);
+            if (b) stepper.go(Number(b.dataset.i));
+        };
+        el.addEventListener('click', onDot);
 
         const exit = gsap.timeline({
             scrollTrigger: {
@@ -148,13 +166,44 @@ export default function GlassStory() {
             { scale: 1, yPercent: 0, autoAlpha: 1 },
             { scale: 0.9, yPercent: -6, autoAlpha: 0, ease: 'power1.in', immediateRender: false }, 0);
 
+        // "Skip story": straight to the section after it, with the scene at its last frame
+        // (so nothing replays on the way), and keyboard focus moves there too
+        skipRef.current = () => {
+            const wrap = el.parentElement.parentElement; // pinWrap > pin spacer > section
+            const next = wrap.nextElementSibling;
+            const lenis = window.__lenis;
+            scene?.jump(T_END);
+            const y = wrap.getBoundingClientRect().bottom + (lenis?.scroll ?? window.scrollY);
+            if (lenis) lenis.scrollTo(y, { immediate: true, force: true });
+            else window.scrollTo(0, y);
+            if (next) {
+                if (!next.hasAttribute('tabindex')) next.setAttribute('tabindex', '-1');
+                next.focus({ preventScroll: true });
+            }
+        };
+
+        // Phones can take the 3D drawing away (switching apps, low memory). Rather than leave
+        // a frozen black panel, swap in the light 2D version of the story, keeping the visitor
+        // where they were on the page.
+        const fallBack = () => {
+            if (dead) return;
+            const wasPinned = st?.isActive;
+            teardown();
+            setLite(true);
+            requestAnimationFrame(() => {
+                ScrollTrigger.refresh();
+                if (wasPinned) document.getElementById('story')?.scrollIntoView({ block: 'start' });
+            });
+        };
+        const onLost = (e) => { e.preventDefault(); fallBack(); };
+        canvas.current.addEventListener('webglcontextlost', onLost);
+
         import('./scene').then(({ createScene }) => {
             if (dead) return;
             try {
                 scene = createScene(canvas.current, { onFrame });
             } catch {
-                st.kill();
-                setLite(true);
+                fallBack();
                 return;
             }
             el.classList.add(styles.ready);
@@ -173,26 +222,34 @@ export default function GlassStory() {
 
         const onResize = () => scene?.resize();
         window.addEventListener('resize', onResize);
-        return () => {
+        const cv = canvas.current;
+        function teardown() {
+            if (dead) return;
             dead = true;
+            skipRef.current = null;
+            cv.removeEventListener('webglcontextlost', onLost);
+            document.documentElement.classList.remove('story-pinned');
             window.removeEventListener('resize', onResize);
             io?.disconnect();
             cancelCalib?.();
+            el.removeEventListener('click', onDot);
+            stepper.destroy();
             st?.kill();
             exit.scrollTrigger?.kill();
             exit.kill();
             tl.kill();
             document.documentElement.classList.remove('cinema');
             scene?.dispose();
-        };
+        }
+        return teardown;
     }, []);
 
     if (lite) return <ThoughtStory />;
 
     return (
         <div className={styles.pinWrap}>
-            <section ref={root} className={styles.story} data-chapter="Our Story" aria-labelledby="glass-story-h">
-                <h2 id="glass-story-h" className={styles.srOnly}>How one thought becomes a brand</h2>
+            <section ref={root} className={styles.story} id="story" data-chapter="Our Story" aria-labelledby="glass-story-h">
+                <h2 id="glass-story-h" className={styles.srOnly}>How one idea becomes a brand</h2>
                 <canvas ref={canvas} className={styles.canvas} aria-hidden="true" />
                 <span className={`${styles.letterbox} ${styles.lbTop}`} aria-hidden="true" />
                 <span className={`${styles.letterbox} ${styles.lbBottom}`} aria-hidden="true" />
@@ -226,12 +283,18 @@ export default function GlassStory() {
                     ))}
                 </div>
 
-                <div className={styles.bar} aria-hidden="true">
-                    <span className={styles.barFill} />
-                    {STEPS.map((s) => (
-                        <span key={s.n} className={styles.tick} style={{ left: `${(s.at / T_END) * 100}%` }} />
+                <nav className={styles.bar} aria-label="Story parts">
+                    <span className={styles.barFill} aria-hidden="true" />
+                    {STEPS.map((s, i) => (
+                        <button key={s.n} type="button" data-i={i} className={styles.dot}
+                            style={{ left: `${(STOPS[i] / T_END) * 100}%` }} aria-label={`Part ${s.n}: ${s.name}`}>
+                            <span className={styles.dotLabel} aria-hidden="true">{s.name}</span>
+                        </button>
                     ))}
-                </div>
+                </nav>
+                <button type="button" className={styles.skip} onClick={() => skipRef.current?.()}>
+                    Skip story <span aria-hidden="true">↓</span>
+                </button>
             </section>
         </div>
     );

@@ -40,8 +40,14 @@
 }
 
 /* The phone menu has its own WhatsApp link; get out of its way */
-:global(html.menu-open) .whatsappBtn {
+:global(html.menu-open) .whatsappBtn,
+:global(html.story-pinned) .whatsappBtn {
     opacity: 0;
     pointer-events: none;
     transform: translateY(120px) scale(0.6);
+}
+
+/* the footer lifts this clear of its bottom bar (sets --float-lift on <html>) */
+.whatsappBtn {
+    translate: 0 calc(-1 * var(--float-lift, 0px));
 }

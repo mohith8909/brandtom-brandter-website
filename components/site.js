@@ -57,17 +57,18 @@ export const PAGES = [
     { href: '/contact-us', label: 'Contact Us', page: '/contact-us' },
 ];
 
-// The eight services, in the same order as the Services page. The slug is the id of
-// the service's card there, so /services#slug opens it.
+// The eight services, in the same order as the Services page. The slug is the id of the
+// service's card there, so /services#slug opens it. "includes" (three points, drawn from
+// each service's description on the Services page) feeds the header's services dropdown.
 export const SERVICES = [
-    { slug: 'creative-campaigns', name: 'Creative Campaigns', blurb: 'Ideas that get noticed', color: 'var(--c-coral)' },
-    { slug: 'brand-strategy', name: 'Brand Strategy & Ideation', blurb: 'Positioning with purpose', color: 'var(--c-blue)' },
-    { slug: 'content-copywriting', name: 'Content & Communication', blurb: 'A voice people remember', color: 'var(--c-magenta)' },
-    { slug: 'digital-marketing', name: 'Digital Marketing', blurb: 'Reach, measured', color: 'var(--c-royal)' },
-    { slug: 'graphic-design', name: 'Graphic Designing', blurb: 'Visuals with impact', color: 'var(--c-plum)' },
-    { slug: 'content-production', name: 'Content Production', blurb: 'Ad films, shoots, social', color: 'var(--c-coral)' },
-    { slug: 'brand-communication', name: 'Brand Communication', blurb: 'Values into stories', color: 'var(--c-blue)' },
-    { slug: 'influencer-marketing', name: 'Influencer Marketing', blurb: 'Trusted voices, real growth', color: 'var(--c-lime)' },
+    { slug: 'creative-campaigns', name: 'Creative Campaigns', blurb: 'Ideas that get noticed', color: 'var(--c-coral)', includes: ['Campaign concepts', 'Full-scale execution', 'Built for attention and engagement'] },
+    { slug: 'brand-strategy', name: 'Brand Strategy & Ideation', blurb: 'Positioning with purpose', color: 'var(--c-blue)', includes: ['Core brand strategy', 'Positioning', 'Big, defining ideas'] },
+    { slug: 'content-copywriting', name: 'Content & Communication', blurb: 'A voice people remember', color: 'var(--c-magenta)', includes: ['Brand voice', 'Copywriting', 'Messaging'] },
+    { slug: 'digital-marketing', name: 'Digital Marketing', blurb: 'Reach, measured', color: 'var(--c-royal)', includes: ['Targeted ads', 'Social media', 'SEO'] },
+    { slug: 'graphic-design', name: 'Graphic Designing', blurb: 'Visuals with impact', color: 'var(--c-plum)', includes: ['Visual content', 'Ideas made clear', 'Design with visual impact'] },
+    { slug: 'content-production', name: 'Content Production', blurb: 'Ad films, shoots, social', color: 'var(--c-coral)', includes: ['Ad films and videos', 'Product shots', 'Social media content'] },
+    { slug: 'brand-communication', name: 'Brand Communication', blurb: 'Values into stories', color: 'var(--c-blue)', includes: ['Voice and narration', 'Visual language', 'Values told as stories'] },
+    { slug: 'influencer-marketing', name: 'Influencer Marketing', blurb: 'Trusted voices, real growth', color: 'var(--c-lime)', includes: ['Trusted creators', 'Authentic promotion', 'Reach and credibility'] },
 ];
 
 export const serviceHref = (slug) => `/services#${slug}`;

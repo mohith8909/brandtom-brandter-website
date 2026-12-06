@@ -109,3 +109,9 @@
         animation: none;
     }
 }
+
+/* the error page uses a real button for "Try again" */
+button.primary {
+    border: 0;
+    cursor: pointer;
+}

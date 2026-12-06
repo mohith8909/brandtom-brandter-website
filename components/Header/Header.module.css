@@ -1,247 +1,600 @@
+/* ---------- the floating glass capsule ---------- */
+
+/* The header itself is only a full-width row that lets clicks through; the capsule
+   inside it is the visible bar. (No blur or transform here, so the site menu inside it
+   can still cover the whole screen.) */
 .header {
     position: fixed;
     top: 0;
     left: 0;
-    width: 100%;
-    height: 110px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0 4%;
-    background: rgba(5, 5, 5, 0.95);
-    /* Dark background */
-    backdrop-filter: blur(10px);
-    /* Glassmorphism effect */
+    right: 0;
     z-index: 1000;
-    transition: transform 0.3s ease, background-color 0.3s ease;
-}
-
-.headerHidden {
-    transform: translateY(-100%);
+    display: flex;
+    justify-content: center;
+    padding: 16px 24px 0;
+    pointer-events: none;
+    transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), padding 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* the story's widescreen moment (html.cinema, set by GlassStory) */
 :global(html.cinema) .header {
-    transform: translateY(-100%);
+    transform: translateY(-140%);
 }
 
-/* Logo and buttons stay above the phone menu when it is open. (Not the whole left
-   group: it must stay unpositioned so the Services dropdown spans the full header.) */
-.logoContainer,
-.rightGroup {
+.capsule {
     position: relative;
-    z-index: 1002;
-}
-
-.leftGroup {
+    z-index: 2; /* above the site menu, so its close button stays in reach */
+    width: 100%;
+    max-width: 1240px;
+    height: 66px;
     display: flex;
     align-items: center;
-    gap: 60px;
-    /* Space between Logo and Nav */
+    gap: 18px;
+    padding: 0 10px 0 20px;
+    border-radius: 100px;
+    background: rgba(12, 12, 18, 0.72);
+    -webkit-backdrop-filter: blur(16px) saturate(1.5);
+    backdrop-filter: blur(16px) saturate(1.5);
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    pointer-events: auto;
+    transition: height 0.45s cubic-bezier(0.22, 1, 0.36, 1), max-width 0.6s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.3s ease;
 }
 
-.logoContainer {
-    width: 280px;
-    height: 100%;
+/* a hairline outline in the logo spectrum */
+.capsule::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    padding: 1px;
+    border-radius: inherit;
+    background: linear-gradient(90deg, rgba(255, 51, 37, 0.6), rgba(174, 42, 115, 0.35) 30%, rgba(255, 255, 255, 0.08) 50%, rgba(0, 163, 234, 0.35) 72%, rgba(143, 215, 58, 0.55));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+}
+
+.compact {
+    padding-top: 10px;
+}
+
+.compact .capsule {
+    height: 56px;
+    max-width: 1120px;
+    background: rgba(12, 12, 18, 0.82);
+}
+
+/* ---------- logo: the official lockup; compact shows just the head ---------- */
+/* (in the 560x178 logo the head ends at x=160, so the frame is cut to that width) */
+.brand {
     display: flex;
     align-items: center;
+    flex-shrink: 0;
+    margin-left: -8px; /* the image has a little space before the head */
+}
+
+.logoClip {
+    position: relative;
+    display: block;
+    width: 164px;
+    overflow: hidden;
+    transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .logo {
-    width: 100%;
-    height: auto;
-    object-fit: contain;
+    display: block;
+    width: auto;
+    max-width: none;
+    height: 52px;
+    transition: height 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* the dark-lettered copy sits exactly on top, shown over light sections */
+.logoDark {
+    position: absolute;
+    top: 0;
+    left: 0;
+    opacity: 0;
+}
+
+.logo {
+    transition: height 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+}
+
+.compact .logoClip {
+    width: 145px; /* the whole logo, company name included, just a little smaller */
+}
+
+.compact .logo {
+    height: 46px;
+}
+
+/* ---------- links ---------- */
 .nav {
     display: flex;
-    gap: 35px;
+    align-items: center;
+    gap: 2px;
+    margin: 0 auto;
 }
 
 .navLink {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    padding: 10px 15px;
+    border-radius: 100px;
     color: var(--color-white);
     font-family: var(--font-primary);
-    font-size: 15px;
-    text-transform: capitalize !important;
+    font-size: 14.5px;
     font-weight: 500;
-    opacity: 1;
-    transition: color 0.2s;
-    letter-spacing: 0.5px;
+    letter-spacing: 0.3px;
+    transition: color 0.2s ease;
 }
 
-.navLink:hover {
-    color: var(--color-accent);
+.navLink:focus-visible {
+    outline: 2px solid var(--c-blue);
+    outline-offset: 0;
 }
 
 /* The page you are on: a small hexagon in the logo colours under the link */
-.navLink {
-    position: relative;
-}
-
 .navLink.active::after {
     content: '';
     position: absolute;
     left: 50%;
-    width: 9px;
-    height: 10px;
-    margin-left: -4.5px;
+    bottom: 1px;
+    width: 7px;
+    height: 8px;
+    margin-left: -3.5px;
     background: var(--gradient-spectrum);
     clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
 }
 
-.navLink.active::after {
-    bottom: -14px;
+/* the glass highlight that glides between links */
+.glass {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: var(--w, 0);
+    height: 40px;
+    border-radius: 100px;
+    background: rgba(255, 255, 255, 0.08);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    transform: translate(var(--x, 0), -50%);
+    opacity: 0;
+    pointer-events: none;
+    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), width 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
 }
 
+.glassOn {
+    opacity: 1;
+}
 
-.rightGroup {
+/* ---------- right side ---------- */
+.right {
     display: flex;
     align-items: center;
-    gap: 30px;
+    gap: 8px;
+    flex-shrink: 0;
+    margin-left: auto;
 }
 
-.phone {
-    color: var(--color-white);
+.nav + .right {
+    margin-left: 0;
+}
+
+/* the section being read, shown once scrolled; it opens the section list */
+.jumpWrap {
+    position: relative;
+    display: flex;
+}
+
+.chapter {
+    border: 0;
+    background: none;
+    border-radius: 100px;
+    cursor: pointer;
+    height: 34px;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    max-width: 0;
+    overflow: hidden;
+    padding: 0;
+    color: rgba(255, 255, 255, 0.7);
     font-family: var(--font-primary);
-    font-size: 16px;
-    font-weight: 500;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+    opacity: 0;
+    transition: max-width 0.5s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease, padding 0.5s ease;
 }
 
-.ctaButton {
+.compact .chapter {
+    max-width: 180px;
+    padding: 0 8px;
+    opacity: 1;
+}
+
+.compact .chapter:hover,
+.chapter[aria-expanded='true'] {
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.chapter:focus-visible {
+    outline: 2px solid var(--c-blue);
+    outline-offset: 2px;
+}
+
+.chArrow {
+    flex-shrink: 0;
+    opacity: 0.7;
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.chapter[aria-expanded='true'] .chArrow {
+    transform: rotate(180deg);
+}
+
+/* the list of this page's sections */
+.jumps {
+    position: absolute;
+    top: calc(100% + 18px);
+    right: -10px;
+    min-width: 220px;
+    margin: 0;
+    padding: 8px;
+    list-style: none;
+    border-radius: 20px;
+    background: rgb(14, 14, 20);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-8px) scale(0.97);
+    transform-origin: 90% 0;
+    transition: opacity 0.25s ease, transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.25s;
+}
+
+.jumpsOpen {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    transition: opacity 0.25s ease, transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s;
+}
+
+.jump {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 9px 12px;
+    border: 0;
+    border-radius: 12px;
+    background: none;
+    color: rgba(255, 255, 255, 0.82);
+    font-family: var(--font-primary);
+    font-size: 14px;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.jump:hover,
+.jump:focus-visible {
+    background: rgba(255, 255, 255, 0.07);
+    color: #fff;
+    outline: none;
+}
+
+.jNum {
+    min-width: 18px;
+    font-size: 11px;
+    font-weight: 700;
+    color: rgba(255, 255, 255, 0.4);
+}
+
+.jumpOn {
+    color: #fff;
+}
+
+.jumpOn .jNum {
+    background: linear-gradient(90deg, #FF3325, #00A3EA);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+.chNum {
+    font-weight: 700;
+    background: linear-gradient(90deg, #FF3325, #00A3EA);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+/* round glass buttons: call and menu */
+.call,
+.menuBtn {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.06);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+    color: #fff;
+    cursor: pointer;
+    transition: background-color 0.25s ease, transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.call:hover,
+.menuBtn:hover {
+    background: rgba(255, 255, 255, 0.12);
+}
+
+.call:focus-visible,
+.menuBtn:focus-visible {
+    outline: 2px solid var(--c-blue);
+    outline-offset: 2px;
+}
+
+/* the number, shown under the call button on hover */
+.callTip {
+    position: absolute;
+    top: calc(100% + 12px);
+    right: -6px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: rgba(12, 12, 18, 0.94);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+    color: #fff;
+    font-family: var(--font-primary);
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    opacity: 0;
+    transform: translateY(-4px);
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.call:hover .callTip,
+.call:focus-visible .callTip {
+    opacity: 1;
+    transform: none;
+}
+
+/* Let's Talk */
+.ctaTilt {
+    flex-shrink: 0;
+}
+
+.cta {
+    display: inline-flex;
+    align-items: center;
+    height: 44px;
+    padding: 0 22px;
+    border-radius: 100px;
     background: var(--color-accent);
     color: var(--color-white);
-    padding: 12px 26px;
     font-family: var(--font-display);
     font-size: 14px;
     font-weight: 700;
-    border: none;
-    border-radius: 100px;
-    transition: all 0.3s ease;
     letter-spacing: -0.01em;
+    white-space: nowrap;
 }
 
-.mobilePhone {
-    display: none;
+.cta::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--gradient-spectrum);
+    transform: translateX(-101%);
+    transition: transform 0.6s cubic-bezier(0.76, 0, 0.24, 1);
 }
 
-.ctaButton:hover {
-    background: var(--color-accent-hover);
-    transform: translateY(-2px);
+.cta:hover::before {
+    transform: none;
 }
 
-/* Mobile Menu Styles */
-.hamburger {
-    display: none;
-    flex-direction: column;
-    justify-content: space-between;
-    width: 30px;
-    height: 20px;
+/* menu button: two lines that cross, inside a spectrum hexagon when open */
+.menuHex {
+    position: absolute;
+    inset: -3px;
+    background: var(--gradient-spectrum);
+    clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+    transform: scale(0) rotate(-90deg);
+    transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.menuBtn:hover .menuHex {
+    transform: scale(0.35) rotate(-30deg);
+    opacity: 0.6;
+}
+
+.menuBtnOpen {
     background: transparent;
-    border: none;
-    cursor: pointer;
-    z-index: 1002;
-    padding: 0;
-    margin-left: 20px;
+    box-shadow: none;
 }
 
-.hamburger span {
+.menuBtnOpen .menuHex,
+.menuBtnOpen:hover .menuHex {
+    transform: none;
+    opacity: 1;
+}
+
+.menuLines {
+    position: relative;
+    width: 18px;
+    height: 10px;
+}
+
+.menuLines span {
+    position: absolute;
+    left: 0;
     width: 100%;
     height: 2px;
-    background-color: var(--color-white);
-    transition: all 0.3s ease;
+    border-radius: 2px;
+    background: #fff;
+    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), width 0.3s ease, top 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.hamburger.open span:nth-child(1) {
-    transform: rotate(45deg) translate(5px, 6px);
+.menuLines span:first-child { top: 0; }
+.menuLines span:last-child { top: 8px; width: 65%; }
+.menuBtn:hover .menuLines span:last-child { width: 100%; }
+
+.menuBtnOpen .menuLines span:first-child { top: 4px; transform: rotate(45deg); }
+.menuBtnOpen .menuLines span:last-child { top: 4px; width: 100%; transform: rotate(-45deg); }
+
+/* the reading line along the bottom edge */
+.progress {
+    position: absolute;
+    left: 34px;
+    right: 34px;
+    bottom: 0;
+    height: 2px;
+    overflow: hidden;
+    border-radius: 2px;
+    pointer-events: none;
 }
 
-.hamburger.open span:nth-child(2) {
-    opacity: 0;
+.progress span {
+    display: block;
+    height: 100%;
+    background: var(--gradient-spectrum);
+    transform: scaleX(0);
+    transform-origin: left;
 }
 
-.hamburger.open span:nth-child(3) {
-    transform: rotate(-45deg) translate(5px, -6px);
+/* ---------- smaller screens ---------- */
+@media (max-width: 1280px) {
+    .jumpWrap { display: none; }
+    .navLink { padding: 10px 12px; }
 }
 
-@media (max-width: 1200px) {
-    .nav {
-        display: none;
-    }
-
-    .header {
-        padding: 0 20px;
-    }
-
-    .logoContainer {
-        width: 180px;
-    }
-
-    .phone {
-        display: none;
-    }
-
-    /* "Let's Talk" stays on every screen size, just more compact */
-    .ctaButton {
-        display: inline-flex;
-        padding: 10px 18px;
-        font-size: 13px;
-        white-space: nowrap;
-    }
-
-    .rightGroup {
-        gap: 15px;
-    }
-
-    .mobilePhone {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 45px;
-        height: 45px;
-        background-color: var(--color-accent);
-        border-radius: 50%;
-        margin-right: 0;
-        transition: transform 0.2s ease, background-color 0.2s ease;
-    }
-
-    .mobilePhone:active {
-        transform: scale(0.95);
-        background-color: #E63500;
-    }
-
-    .mobilePhone svg {
-        width: 20px;
-        height: 20px;
-        fill: white;
-    }
-
-    .hamburger {
-        display: flex;
-        margin-left: 0;
-    }
+/* below this the links live in the site menu */
+@media (max-width: 1100px) {
+    .nav,
+    .glass { display: none; }
+    /* the links are hidden, so the buttons push themselves to the right end */
+    .nav + .right { margin-left: auto; }
 }
 
-/* Phones: logo, Let's Talk, call and menu must all fit on one row (down to 320px wide) */
 @media (max-width: 600px) {
-    .header {
-        padding: 0 14px;
+    .header { padding: 10px 10px 0; }
+    .compact { padding-top: 8px; }
+
+    .capsule,
+    .compact .capsule {
+        height: 58px;
+        gap: 8px;
+        padding: 0 7px 0 14px;
     }
 
-    .logoContainer {
-        width: clamp(112px, 36vw, 180px);
-    }
+    .logo { height: 44px; }
+    .logoClip { width: 139px; }
+    .compact .logo { height: 42px; }
+    .compact .logoClip { width: 132px; }
 
-    .rightGroup {
-        gap: 10px;
-    }
+    .right { gap: 6px; }
+    .call,
+    .menuBtn { width: 40px; height: 40px; }
+    .cta { height: 40px; padding: 0 15px; font-size: 13px; }
+    .callTip { display: none; }
+    .progress { left: 26px; right: 26px; }
+}
 
-    .ctaButton {
-        padding: 9px 13px;
-        font-size: 12.5px;
-    }
+/* small phones: the whole logo, a size smaller, so the company name still fits beside the buttons */
+@media (max-width: 400px) {
+    .logo,
+    .compact .logo { height: 37px; }
+    .logoClip,
+    .compact .logoClip { width: 116px; }
+}
 
-    .mobilePhone {
-        width: 40px !important;
-        height: 40px !important;
-    }
+/* the narrowest phones: just the head, so everything fits on one row */
+@media (max-width: 350px) {
+    .logo,
+    .compact .logo { height: 42px; }
+    .logoClip,
+    .compact .logoClip { width: 40px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .header,
+    .capsule,
+    .logoClip,
+    .logo,
+    .glass,
+    .chapter,
+    .menuHex,
+    .menuLines span { transition: none; }
+}
+
+/* while the site menu is open the capsule keeps just the logo, Let's Talk and close */
+.nav,
+.glass,
+.chapter,
+.call {
+    transition-property: opacity, max-width, padding, transform, width, background-color;
+}
+
+.menuIsOpen .nav,
+.menuIsOpen .glass,
+.menuIsOpen .chapter,
+.menuIsOpen .call {
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* ---------- over light sections: light glass and dark ink ---------- */
+.header {
+    --hdr-ink: #fff;
+    --hdr-ink-soft: rgba(255, 255, 255, 0.7);
+}
+
+.light {
+    --hdr-ink: #111116;
+    --hdr-ink-soft: rgba(17, 17, 22, 0.62);
+}
+
+.light .capsule,
+.light.compact .capsule {
+    background: rgba(255, 255, 255, 0.72);
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+.light .logo { opacity: 0; }
+.light .logoDark { opacity: 1; }
+
+.light .navLink,
+.light .call,
+.light .menuBtn { color: var(--hdr-ink); }
+
+.light .glass {
+    background: rgba(17, 17, 22, 0.06);
+    box-shadow: inset 0 0 0 1px rgba(17, 17, 22, 0.08);
+}
+
+.light .chapter { color: var(--hdr-ink-soft); }
+.light.compact .chapter:hover,
+.light .chapter[aria-expanded='true'] { background: rgba(17, 17, 22, 0.06); }
+
+.light .call,
+.light .menuBtn {
+    background: rgba(17, 17, 22, 0.05);
+    box-shadow: inset 0 0 0 1px rgba(17, 17, 22, 0.1);
+}
+
+.light .menuLines span { background: var(--hdr-ink); }
+
+.navLink,
+.chapter,
+.menuLines span {
+    transition-property: color, background-color, transform, width, top, max-width, opacity, padding;
 }

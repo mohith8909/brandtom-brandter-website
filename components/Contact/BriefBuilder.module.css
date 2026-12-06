@@ -1164,3 +1164,22 @@
         animation: none;
     }
 }
+
+/* the line under Send brief: what the details are used for */
+.consent {
+    margin: 18px 0 0;
+    font-family: var(--font-primary);
+    font-size: 0.82rem;
+    line-height: 1.5;
+    opacity: 0.62;
+}
+
+.consent a {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.consent a:hover {
+    text-decoration-thickness: 2px;
+}

@@ -5,6 +5,7 @@ import { gsap, prefersReducedMotion } from '../Motion/gsap';
 import { MorphSVGPlugin } from 'gsap/MorphSVGPlugin';
 import { SERVICES, CONTACT } from '../site';
 import { BUDGETS, TIMELINES, REPLY_BY, OTHER_SERVICE, HEARD_FROM, FILES, fileOk, formatBytes, suggestEmail, LIMITS, EMAIL_RE, PHONE_RE, briefText } from '@/lib/brief';
+import Link from 'next/link';
 import styles from './BriefBuilder.module.css';
 
 if (typeof window !== 'undefined') gsap.registerPlugin(MorphSVGPlugin);
@@ -788,6 +789,12 @@ export default function BriefBuilder() {
                                             : <>Next <ArrowRight size={18} /></>}
                                     </button>
                                 </div>
+                                {step === REVIEW && (
+                                    <p className={styles.consent}>
+                                        By sending, you agree we may use these details to reply about your project.
+                                        See our <Link href="/privacy">privacy notice</Link>.
+                                    </p>
+                                )}
                             </form>
                         )}
                         <p className="sr-only" aria-live="polite">
