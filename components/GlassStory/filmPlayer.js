@@ -5,23 +5,26 @@
  * so GlassStory can use either.
  *
  * Loading: nothing until the intro is over (calibrate) or the story comes near (setActive).
- * Then the opening seconds, then every 8th frame, so the whole story works within a moment,
- * and the frames in between fill in after; with data saver on, only a sparse set loads.
+ * Then the opening seconds, then every 16th frame, so the whole story works within a moment,
+ * and the frames in between fill in after. Phones load every second frame (and blend between
+ * them); with data saver on, only a sparse set loads.
+ *
+ * Smoothness: the playhead sits between two frames most of the time, so both are drawn, the
+ * later one faded in by how far along it is. Slow scrolling glides instead of stepping.
  *
  * Memory: frames are kept as their small compressed files. Only the frames around the
  * playhead (plus a sparse set across the film, for fast scrubbing) are decoded at a time,
  * so a phone never holds hundreds of full-size pictures.
  */
 
-const FRAMES = 360;           // 0.0 s to 35.9 s at 10 frames a second
-const FPS = 10;
+const FRAMES = 720;           // 0.0 s to 35.95 s at 20 frames a second
+const FPS = 20;
 const SRC = (i) => `/assets/story/film/${String(i).padStart(3, '0')}.webp`;
-const PASSES = [8, 4, 2, 1];
 const PARALLEL = 6;
 
 // The opening: the spark falls out of the dark and lights up. It plays once by itself as
 // the story arrives, so the first thing a visitor sees is the lit crystal, not a black frame.
-const INTRO_END = 35;         // frames 0..35 (0 to 3.5 s)
+const INTRO_END = 70;         // frames 0..70 (0 to 3.5 s)
 const INTRO_SECS = 2.6;
 
 // Story time (0..12, as GlassStory's captions use it) to film time. Each shot's key moment
@@ -59,8 +62,11 @@ export function createFilmPlayer(canvas, { onFrame } = {}) {
     const saveData = !!navigator.connection?.saveData;
     const coarse = window.matchMedia?.('(pointer: coarse)').matches;
     // decoded frames kept ready: a sparse set across the film, plus a window round the playhead
-    const KEY = coarse ? 16 : 8;
-    const WIN = coarse ? 12 : 24;
+    const KEY = coarse ? 32 : 16;
+    const WIN = coarse ? 24 : 32;
+    // phones get every second frame (blending covers the gaps): half the download and memory
+    const PASSES = saveData ? [16] : coarse ? [16, 8, 4, 2] : [16, 8, 4, 2, 1];
+    const INTRO_STEP = saveData ? 8 : coarse ? 2 : 1;
 
     const blobs = new Array(FRAMES).fill(null);  // compressed files
     const bmps = new Array(FRAMES).fill(null);   // decoded, ready to draw
@@ -84,8 +90,8 @@ export function createFilmPlayer(canvas, { onFrame } = {}) {
         started = true;
         const seen = new Set();
         const add = (i) => { if (!seen.has(i)) { seen.add(i); queue.push(i); } };
-        for (let i = 0; i <= INTRO_END; i += saveData ? 4 : 1) add(i);
-        for (const step of saveData ? [8] : PASSES) for (let i = 0; i < FRAMES; i += step) add(i);
+        for (let i = 0; i <= INTRO_END; i += INTRO_STEP) add(i);
+        for (const step of PASSES) for (let i = 0; i < FRAMES; i += step) add(i);
         add(FRAMES - 1); // the last part's resting frame
         for (let n = 0; n < PARALLEL; n++) next();
     };
@@ -144,20 +150,23 @@ export function createFilmPlayer(canvas, { onFrame } = {}) {
     };
 
     // ---------- drawing ----------
-    // the nearest frame that is ready (the sparse set guarantees one close by)
-    const nearest = (i) => {
-        for (let d = 0; d < FRAMES; d++) {
-            if (bmps[i - d]) return i - d;
-            if (bmps[i + d]) return i + d;
-        }
-        return -1;
-    };
+    // the ready frames either side of a position (the sparse set guarantees some close by)
+    const below = (p) => { for (let i = Math.floor(p); i >= 0; i--) if (bmps[i]) return i; return -1; };
+    const above = (p) => { for (let i = Math.ceil(p); i < FRAMES; i++) if (bmps[i]) return i; return -1; };
+    let drawnIdx = -1, drawMs = 0;
     const draw = (now) => {
-        const f = toFrame(shownTime(now));
+        const t0 = performance.now();
+        const p = Math.max(0, Math.min(FRAMES - 1, shownTime(now) * FPS));
+        const f = Math.round(p);
         if (f !== shown) { shown = f; ensure(); }
-        const i = nearest(f);
-        if (i < 0) return;
-        const img = bmps[i];
+        let a = below(p), b = above(p);
+        if (a < 0) a = b;
+        if (b < 0) b = a;
+        if (a < 0) return;
+        // how far the playhead is from frame a towards frame b
+        const mix = b > a ? (p - a) / (b - a) : 0;
+        const img = bmps[a];
+        drawnIdx = a + mix * (b - a);
         const cw = canvas.width, ch = canvas.height;
         ctx.fillStyle = '#0a0a0f';
         ctx.fillRect(0, 0, cw, ch);
@@ -180,6 +189,11 @@ export function createFilmPlayer(canvas, { onFrame } = {}) {
         const w = img.width * s, h = img.height * s;
         const x = cx - w / 2, y = cy - h / 2;
         ctx.drawImage(img, x, y, w, h);
+        if (mix > 0.004) {
+            ctx.globalAlpha = mix;
+            ctx.drawImage(bmps[b], x, y, w, h);
+            ctx.globalAlpha = 1;
+        }
         if (tall) {
             const g = ctx.createLinearGradient(0, y + h * 0.7, 0, y + h);
             g.addColorStop(0, 'rgba(10,10,15,0)');
@@ -187,6 +201,7 @@ export function createFilmPlayer(canvas, { onFrame } = {}) {
             ctx.fillStyle = g;
             ctx.fillRect(0, y + h * 0.7, cw, ch - (y + h * 0.7));
         }
+        drawMs = performance.now() - t0;
     };
 
     const resize = () => {
@@ -209,7 +224,7 @@ export function createFilmPlayer(canvas, { onFrame } = {}) {
         if (target > 0.95) { introDone = true; ensure(); return; }
         let ready = 0;
         for (let i = 0; i <= INTRO_END; i++) if (bmps[i] || blobs[i]) ready++;
-        const enough = ready >= (saveData ? 8 : INTRO_END - 3) || now - activeSince > 2500;
+        const enough = ready >= Math.floor(INTRO_END / INTRO_STEP) - 3 || now - activeSince > 2500;
         if (enough && canvas.getBoundingClientRect().top < H * 0.4) introAt = now;
     };
 
@@ -258,6 +273,8 @@ export function createFilmPlayer(canvas, { onFrame } = {}) {
             loaded: () => blobs.filter(Boolean).length,
             decoded: () => bmps.filter(Boolean).length,
             frame: () => shown,
+            drawn: () => drawnIdx,
+            drawMs: () => drawMs,
             intro: () => (introDone ? 'done' : introAt < 0 ? 'waiting' : 'playing'),
         },
         dispose: () => {
