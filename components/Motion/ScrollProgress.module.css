@@ -151,6 +151,13 @@
     }
 }
 
+/* desktop: the WhatsApp button takes the corner (both appear after half a screen of scrolling) */
+@media (min-width: 1201px) {
+    .wrap {
+        bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .wrap,
     .label,

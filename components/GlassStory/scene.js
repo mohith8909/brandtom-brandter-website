@@ -56,6 +56,7 @@ const LOGO_HEXES = [
 const LOCKUP_W = (1188 - 68) / PX;            // whole lockup width
 const LOCKUP_CX = ((1188 + 68) / 2 - 203) / PX; // its centre, from the mark's centre
 const HEAD_C = toU(262, 205);
+const MARK_C = toU(204, 191); // the middle of the whole logo, head and cells together
 
 const C = {
     coral: '#FF3325', blue: '#00A3EA', lime: '#8FD73A', magenta: '#AE2A73', plum: '#792784', royal: '#3169C9',
@@ -96,7 +97,8 @@ const PLAN = Array.from({ length: N }, (_, i) => {
     const dist = i < 49 ? 1.6 + Math.hypot(l2[0], l2[1]) * 1.7 + rnd() * 1.4 : 4.6 + rnd() * 1.6;
     const target = i < LOGO_HEXES.length
         ? { p: toU(LOGO_HEXES[i][0], LOGO_HEXES[i][1]), R: LOGO_HEXES[i][2] / 2 / PX, col: LOGO_HEXES[i][3] }
-        : { p: toU(HEAD_CELLS[i - 8][0], HEAD_CELLS[i - 8][1]), R: (HEAD_R / PX) * 0.94, col: HEAD_CELLS[i - 8][2] };
+        // head cells packed edge to edge, so the face reads as one surface
+        : { p: toU(HEAD_CELLS[i - 8][0], HEAD_CELLS[i - 8][1]), R: (HEAD_R / PX) * 0.99, col: HEAD_CELLS[i - 8][2] };
     return {
         c1, c2, l1, l2,
         cloud: [Math.cos(ang) * dist, Math.sin(ang) * dist * 0.8, (rnd() - 0.5) * 6],
@@ -133,10 +135,11 @@ float hash2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
 
 const backdropMat = () => new THREE.ShaderMaterial({
     depthWrite: false,
-    uniforms: { uTime: { value: 0 }, uA: { value: new THREE.Color(C.coral) }, uB: { value: new THREE.Color(C.plum) }, uI: { value: 0.3 }, uShift: { value: 0 } },
+    uniforms: { uTime: { value: 0 }, uA: { value: new THREE.Color(C.coral) }, uB: { value: new THREE.Color(C.plum) }, uI: { value: 0.3 }, uShift: { value: 0 },
+        uPool: { value: new THREE.Vector2(0.5, 0.5) }, uPoolR: { value: 0.1 }, uPoolI: { value: 0 }, uPoolC: { value: new THREE.Color('#fff1e0') } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: `
-        varying vec2 vUv; uniform float uTime, uI, uShift; uniform vec3 uA, uB;
+        varying vec2 vUv; uniform float uTime, uI, uShift, uPoolR, uPoolI; uniform vec3 uA, uB, uPoolC; uniform vec2 uPool;
         ${HEX_GLSL}
         void main(){
             vec2 p = (vUv - 0.5) * vec2(70.0, 40.0) / 8.6;
@@ -149,6 +152,9 @@ const backdropMat = () => new THREE.ShaderMaterial({
             float edge = smoothstep(0.47, 0.5, hexDist(h.xy));
             col += vec3(1.0) * edge * 0.05 * (col.r + col.g + col.b);
             float v = smoothstep(2.6, 0.4, length(p * vec2(0.6, 1.0)));
+            // a soft pool of studio light behind the glass: what the crystal bends and colours
+            vec2 d = (vUv - uPool) * vec2(70.0, 40.0);
+            col += uPoolC * uPoolI * exp(-dot(d, d) / (uPoolR * uPoolR));
             gl_FragColor = vec4(col * v + vec3(0.039, 0.039, 0.058) * 0.5, 1.0);
         }`,
 });
@@ -168,10 +174,13 @@ const wordmarkMat = (map) => new THREE.ShaderMaterial({
             float inside = step(hexDist(h.xy), local * 0.62);
             float glow = inside * (1.0 - smoothstep(0.0, 0.6, local));
             vec3 spec = mix(vec3(1.0, 0.2, 0.15), vec3(0.0, 0.64, 0.92), h.w * 0.02 + 0.5 + 0.5 * sin(h.z));
-            vec3 c = mix(tex.rgb * 0.88, spec, glow * 0.8);
+            // (lifted above white: the final tone mapping would otherwise turn it light grey)
+            vec3 c = mix(tex.rgb * 1.3, spec, glow * 0.8);
             float px = 360.0 + vUv.x * 828.0 - (vUv.y - 0.5) * 120.0;
             c += exp(-pow((px - uSweep) / 60.0, 2.0)) * 0.45;
-            gl_FragColor = vec4(c, tex.a * inside);
+            // the name only: the rule and "India Pvt. Ltd." below it (from image row 196 down) stay off the title card
+            float name = step(1.0 - 196.0 / 378.0, vUv.y);
+            gl_FragColor = vec4(c, tex.a * inside * name);
         }`,
 });
 
@@ -236,7 +245,9 @@ const CAM1 = [
     [2.0, -1.2, 0.3, 22], [2.7, 0, 0, 23],     // pull back as it divides
     [3.3, -1.8, -0.5, 17.5],                   // drift into the cloud of ideas
     [3.95, -0.6, 3.5, 21.5], [4.85, 0, 6.5, 22.5], // crane up to look down on the honeycomb
-    [5.6, 0.5, 2, 22.5], [6.4, -1.2, 0.5, 22], [6.85, -1.5, 0.4, 21.5],
+    // craft: push in until the work fills the frame (the centre screen about a third of its
+    // height), then on into the dive
+    [5.6, 0.5, 2, 22.5], [6.1, -0.6, 0.8, 13], [6.45, -0.25, 0.15, 5.4], [6.85, -0.15, 0.1, 4.4],
 ];
 const CAM2 = [
     [7.6, -5, 0.6, 24], [8.6, -2.2, 0.4, 23],  // a new shot from the side as the head builds
@@ -258,10 +269,12 @@ const camAt = (K, T, out) => {
 // Key light per step [T, colour, intensity]: a spotlit thought, warm flicker for ideas,
 // cool blueprint light for strategy, a moving set light for craft
 const LIGHT = [
-    [0, '#ffffff', 0.3], [1.4, '#ffd6ad', 0.85], [3.6, '#d6e8ff', 1.0], [5.3, '#ffffff', 0.9],
-    [7.7, '#ffffff', 0.55], [10.1, '#ffffff', 0.7], [11.4, '#ffffff', 0.35],
+    [0, '#fff4e8', 0.3], [1.4, '#ffd6ad', 0.85], [3.6, '#e6efff', 1.0], [5.3, '#fff4e8', 0.9],
+    [7.7, '#fff4e8', 0.6], [10.1, '#ffffff', 0.7], [11.4, '#ffffff', 0.35],
 ].map(([t, c, i]) => ({ t, c: new THREE.Color(c), i }));
-const SUNRISE = new THREE.Color('#ff9a4a');
+const SUNRISE = new THREE.Color('#ffb27a');
+const COOL_RIM = new THREE.Color('#9fd8ff');
+const WHITE = new THREE.Color('#ffffff');
 
 // Horizontal lens streaks on the brightest highlights, like anamorphic cinema lenses
 const STREAK = {
@@ -301,6 +314,23 @@ const markShaderMat = (map) => new THREE.ShaderMaterial({
 export function createScene(canvas, { onFrame } = {}) {
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance' });
     const coarse = window.matchMedia('(pointer: coarse)').matches;
+    // The studio light leans gently toward the cursor (on phones, toward how the phone is
+    // tilted, where the browser gives that without asking), so the highlights slide over the glass
+    const ptr = { x: 0, y: 0 }, ptrS = { x: 0, y: 0 };
+    const onPointer = (e) => {
+        if (e.pointerType === 'touch') return;
+        ptr.x = (e.clientX / window.innerWidth) * 2 - 1;
+        ptr.y = 1 - (e.clientY / window.innerHeight) * 2;
+    };
+    const onOrient = (e) => {
+        if (e.gamma == null || e.beta == null) return;
+        ptr.x = THREE.MathUtils.clamp(e.gamma / 25, -1, 1);
+        ptr.y = THREE.MathUtils.clamp((50 - e.beta) / 25, -1, 1);
+    };
+    const tiltOk = coarse && typeof window.DeviceOrientationEvent !== 'undefined'
+        && typeof window.DeviceOrientationEvent.requestPermission !== 'function'; // iOS would ask: skip it there
+    window.addEventListener('pointermove', onPointer, { passive: true });
+    if (tiltOk) window.addEventListener('deviceorientation', onOrient, { passive: true });
     // Pixels drawn per frame are the main cost, so there's a budget: about full HD on
     // desktops, less on phones. Sharp, high-density screens draw a little under their
     // full density; the film grain on top hides the difference.
@@ -330,13 +360,12 @@ export function createScene(canvas, { onFrame } = {}) {
     Object.assign(key.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 40 });
     key.shadow.bias = -0.0004;
     key.shadow.normalBias = 0.03;
+    key.shadow.radius = 5;
     scene.add(key, key.target);
-    // coloured rim lights from behind, in each step's colours
+    // rim lights from behind: one softly in the step's colour, one cool, tracing the edges
     const rimA = new THREE.DirectionalLight(0xffffff, 1.4), rimB = new THREE.DirectionalLight(0xffffff, 1.1);
     rimA.position.set(9, 5, -7); rimB.position.set(-9, -4, -7);
     scene.add(rimA, rimB);
-    const sweep = new THREE.PointLight(0xffffff, 0, 30, 1.5);
-    scene.add(sweep);
     const spot = new THREE.SpotLight(0xffffff, 0, 0, 0.32, 0.85, 0);
     scene.add(spot, spot.target);
 
@@ -355,26 +384,35 @@ export function createScene(canvas, { onFrame } = {}) {
     prismGeo.translate(0, 0, -DEPTH / 2);
     prismGeo = toCreasedNormals(prismGeo, 0.55); // smooth across the bevel, crisp where it meets the faces
 
+    // Clear crystal: water-clear where you look straight through a cell, its colour gathering
+    // in the thick glass at the bevels, as in cut glass. The colour is each cell's own (the
+    // light absorbed on its way through), so nothing glows or looks painted; highlights are
+    // the studio's reflections and a faint colour split at the edges.
+    const TRANSMISSION = 1;
     const glass = new THREE.MeshPhysicalMaterial({
-        color: 0xffffff, metalness: 0, roughness: 0.04, transmission: 0.5, thickness: 1.6, ior: 1.5, dispersion: 5,
-        clearcoat: 1, clearcoatRoughness: 0.03, iridescence: 0.15, iridescenceIOR: 1.25, specularIntensity: 1,
-        envMapIntensity: 1.1, transparent: true, emissive: 0xffffff, emissiveIntensity: 1,
+        color: 0xffffff, metalness: 0, roughness: 0.02, transmission: TRANSMISSION, thickness: 1.2, ior: 1.5, dispersion: 5,
+        attenuationDistance: 0.8, attenuationColor: 0xffffff,
+        clearcoat: 1, clearcoatRoughness: 0.015, specularIntensity: 1, envMapIntensity: 1.15, transparent: true,
     });
-    // edge-lit glass: the colour glows most at the rims and stays clearer in the middle
-    const glow = { value: 0.3 }, rimGlow = { value: 0.95 }, flat = { value: 0 };
+    const flat = { value: 0 };
     glass.onBeforeCompile = (sh) => {
-        sh.uniforms.uGlow = glow;
-        sh.uniforms.uRim = rimGlow;
         sh.uniforms.uFlat = flat;
         sh.fragmentShader = sh.fragmentShader
-            .replace('#include <common>', '#include <common>\nuniform float uGlow, uRim, uFlat;')
-            .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-                float rim = pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 2.2);
-                #ifdef USE_COLOR
-                    totalEmissiveRadiance *= vColor * (uGlow + rim * uRim);
-                #else
-                    totalEmissiveRadiance *= uGlow + rim * uRim;
+            .replace('#include <common>', '#include <common>\nuniform float uFlat;')
+            // the body stays clear: only a breath of the cell's colour on its surface
+            .replace('#include <color_fragment>', `#ifdef USE_COLOR
+                    diffuseColor.rgb *= mix(vec3(1.0), vColor, 0.2 + 0.8 * uFlat);
                 #endif`)
+            // the light passing through is coloured by how much glass it crosses: little
+            // face-on, a lot through the bevels seen edge-on
+            .replace('#include <transmission_fragment>', THREE.ShaderChunk.transmission_fragment
+                .replace('material.thickness = thickness;', `float edge = 1.0 - abs(dot(normal, normalize(vViewPosition)));
+                material.thickness = thickness * (0.3 + 3.0 * edge * edge);`)
+            .replace('material.attenuationColor = attenuationColor;', `#ifdef USE_COLOR
+                    material.attenuationColor = max(vColor, vec3(0.03));
+                #else
+                    material.attenuationColor = attenuationColor;
+                #endif`))
             // uFlat 1 = the exact flat logo colour, so the hand-over to the real logo is seamless
             .replace('#include <opaque_fragment>', `#ifdef USE_COLOR
                     outgoingLight = mix(outgoingLight, vColor, uFlat);
@@ -390,10 +428,42 @@ export function createScene(canvas, { onFrame } = {}) {
     group.add(prisms);
 
     // soft shadows behind the cells give the honeycomb real depth
-    const catcher = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.ShadowMaterial({ opacity: 0.42 }));
+    const catcher = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.ShadowMaterial({ opacity: 0.24 }));
     catcher.position.z = -0.7;
     catcher.receiveShadow = true;
+    catcher.renderOrder = -2;
     group.add(catcher);
+
+    // Coloured light cast by the glass: each cell focuses the key light into a soft patch of
+    // its own colour inside its shadow, brightest along the edges, as real cut glass does on
+    // a wall. One small quad per cell, drawn additively on the shadow plane.
+    const CAUSTIC_Z = catcher.position.z + 0.01;
+    const caustics = new THREE.InstancedMesh(new THREE.PlaneGeometry(2.6, 2.6), new THREE.ShaderMaterial({
+        transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+        uniforms: { uI: { value: 0 } },
+        vertexShader: `
+            varying vec2 vP; varying vec3 vC;
+            void main(){
+                vP = position.xy;
+                vC = instanceColor;
+                gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0);
+            }`,
+        fragmentShader: `
+            varying vec2 vP; varying vec3 vC; uniform float uI;
+            void main(){
+                vec2 q = abs(vP);
+                float d = max(q.x, q.x * 0.5 + q.y * 0.866); // pointy-top hexagon, like the cells
+                float body = 1.0 - smoothstep(0.05, 1.15, d);
+                float rim = exp(-pow((d - 0.7) / 0.24, 2.0));
+                gl_FragColor = vec4(vC * (body * 0.65 + rim * 0.35) * uI, 1.0);
+            }`,
+    }), N);
+    caustics.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    caustics.setColorAt(0, new THREE.Color());
+    caustics.instanceColor.setUsage(THREE.DynamicDrawUsage);
+    caustics.frustumCulled = false;
+    caustics.renderOrder = -1;
+    group.add(caustics);
 
     // the inner seven cells' screens: real work, behind glass
     const loader = new THREE.TextureLoader();
@@ -406,8 +476,9 @@ export function createScene(canvas, { onFrame } = {}) {
     const screens = WORK.map((name) => {
         // the work sits behind a glossy glass face that catches the studio lights as it turns
         const mat = new THREE.MeshPhysicalMaterial({
+            // (a lighter sheen than before: seen up close, the work itself has to read)
             color: 0xffffff, roughness: 0.12, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.04,
-            envMapIntensity: 0.9, transparent: true, side: THREE.DoubleSide,
+            envMapIntensity: 0.55, transparent: true, side: THREE.DoubleSide,
         });
         loader.load(`/assets/opt/${name}.webp`, (tex) => {
             tex.colorSpace = THREE.SRGBColorSpace;
@@ -424,8 +495,44 @@ export function createScene(canvas, { onFrame } = {}) {
         return m;
     });
 
+    // a caption chip on the centre screen (the ad film), shown while the camera is close
+    const workLabel = (() => {
+        const cv = document.createElement('canvas');
+        cv.width = 1024; cv.height = 220;
+        const tex = new THREE.CanvasTexture(cv);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+        const draw = () => {
+            const g = cv.getContext('2d');
+            const fam = getComputedStyle(document.body).fontFamily || 'sans-serif';
+            g.clearRect(0, 0, cv.width, cv.height);
+            g.fillStyle = 'rgba(10, 10, 15, 0.82)';
+            g.beginPath();
+            g.roundRect(4, 4, cv.width - 8, cv.height - 8, 40);
+            g.fill();
+            g.fillStyle = '#ffffff';
+            g.font = `600 78px ${fam}`;
+            g.textBaseline = 'alphabetic';
+            g.fillText('Ad films & shoots', 56, 108);
+            g.fillStyle = 'rgba(255, 255, 255, 0.62)';
+            g.font = `400 48px ${fam}`;
+            g.fillText('Production · Direction', 56, 176);
+            tex.needsUpdate = true;
+        };
+        draw();
+        document.fonts?.ready.then(draw).catch(() => {}); // again once the site's font is in
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 1.0 * (220 / 1024)),
+            new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0, depthWrite: false, toneMapped: false }));
+        m.visible = false;
+        group.add(m);
+        return m;
+    })();
+
     // the real logo, which takes over once the cells have merged
-    const markTex = loader.load('/assets/story/mark.png', (t) => { t.colorSpace = THREE.SRGBColorSpace; renderer.initTexture(t); });
+    const markTex = loader.load('/assets/story/mark.png', (t) => {
+        t.colorSpace = THREE.SRGBColorSpace;
+        renderer.initTexture(t);
+    });
     const wordTex = loader.load('/assets/story/wordmark.png', (t) => { t.colorSpace = THREE.SRGBColorSpace; renderer.initTexture(t); });
     const markMat = markShaderMat(markTex);
     const mark = new THREE.Mesh(new THREE.PlaneGeometry(360 / PX, 378 / PX), markMat);
@@ -433,7 +540,9 @@ export function createScene(canvas, { onFrame } = {}) {
     group.add(mark);
     const wordMat = wordmarkMat(wordTex);
     const word = new THREE.Mesh(new THREE.PlaneGeometry(828 / PX, 378 / PX), wordMat);
-    word.position.set((774 - 203) / PX, -(189 - 190) / PX, 0.01);
+    // the name's line (image rows 143-187) sits 24 px above the image's middle, to leave room
+    // for the line below it; with that line gone, centre the name on the mark
+    word.position.set((774 - 203) / PX, -(189 - 190) / PX - 24 / PX, 0.01);
     group.add(word);
 
     // rings of light: one when the thought lands, three when the brand arrives
@@ -443,7 +552,8 @@ export function createScene(canvas, { onFrame } = {}) {
         group.add(m);
         return { m, at };
     };
-    const rings = [mkRing(C.coral, 0.62), mkRing(C.coral, 10.7), mkRing(C.blue, 10.85), mkRing(C.lime, 11.0)];
+    // (the brand's three are done before the title card settles at 11.0, so none hangs across the name)
+    const rings = [mkRing(C.coral, 0.62), mkRing(C.coral, 10.2), mkRing(C.blue, 10.3), mkRing(C.lime, 10.4)];
 
     // post: smoothed edges (4x MSAA), bloom on highlights only, then grain, fringe and vignette
     const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
@@ -499,7 +609,7 @@ export function createScene(canvas, { onFrame } = {}) {
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), s3 = new THREE.Vector3();
     const col = new THREE.Color();
     const bgA = new THREE.Color(), bgB = new THREE.Color(), keyCol = new THREE.Color();
-    const focusP = new THREE.Vector3(), camOff = new THREE.Vector3(), diveTo = new THREE.Vector3(), fwd = new THREE.Vector3();
+    const poolP = new THREE.Vector3(), focusP = new THREE.Vector3(), camOff = new THREE.Vector3(), diveTo = new THREE.Vector3(), fwd = new THREE.Vector3();
     const BG = [ // per step: two light colours and intensity
         [0, C.coral, C.plum, 0.16], [1.4, C.coral, C.magenta, 0.2], [3.6, C.blue, C.royal, 0.2],
         [5.3, C.magenta, C.plum, 0.22], [7.7, C.blue, C.coral, 0.16], [10.1, C.blue, C.lime, 0.11], [11.4, '#0a0a0f', '#0a0a0f', 0],
@@ -577,7 +687,7 @@ export function createScene(canvas, { onFrame } = {}) {
         active = true; wake();
         setTimeout(endCalibration, 4000); // never longer than this
     };
-    let skip = false, shadowEvery = 1, shadowTick = 0;
+    let skip = false, shadowEvery = 1, shadowTick = 0, restAt = -1;
 
     // the loop runs only while there is something to draw: off screen it stops altogether
     // (instead of waking every frame to do nothing) and wake() restarts it
@@ -596,6 +706,8 @@ export function createScene(canvas, { onFrame } = {}) {
         if (Math.abs(target - T) < 1e-4) T = target;
         tilt += (THREE.MathUtils.clamp(vel / 3000, -1, 1) * 0.12 - tilt) * (1 - Math.exp(-dt * 5));
         vel *= Math.exp(-dt * 4);
+        const pk = 1 - Math.exp(-dt * 2.5);
+        ptrS.x += (ptr.x - ptrS.x) * pk; ptrS.y += (ptr.y - ptrS.y) * pk;
 
         if (timer) readTimers();
         else {
@@ -642,7 +754,7 @@ export function createScene(canvas, { onFrame } = {}) {
         key.color.copy(keyCol);
         key.intensity = ki;
         const setSweep = seg(T, 5.0, 5.4) * (1 - seg(T, 6.8, 7.2)); // craft: the key light moves like a set light
-        key.position.set(F.x + lerp(-6, lerp(-12, 12, seg(T, 5.3, 6.8)), setSweep), F.y + 8, 10);
+        key.position.set(F.x + lerp(-6, lerp(-12, 12, seg(T, 5.3, 6.8)), setSweep) + ptrS.x * 7, F.y + 8 + ptrS.y * 5, 10);
         key.target.position.copy(group.position);
         spot.position.set(F.x + 1.5, F.y + 9, 7);
         spot.target.position.copy(F);
@@ -650,8 +762,13 @@ export function createScene(canvas, { onFrame } = {}) {
 
         // ---- prisms ----
         const building = T >= 7.6;
-        const idle = (1 - seg(T, 9.1, 9.6)) * (building ? 0.5 : 1);
-        let gl = 0.22 + 0.25 * (1 - seg(T, 0.7, 1.6)) * seg(T, 0.2, 0.7);
+        // the built head barely stirs, so its outline stays clean
+        const idle = (1 - seg(T, 9.1, 9.6)) * (building ? 0.2 : 1);
+        // where the key light falls from, in the group's own space (for the cast colour)
+        const kl = Math.max(1, key.position.z - group.position.z);
+        const cdx = -(key.position.x - group.position.x) / kl, cdy = -(key.position.y - group.position.y) / kl;
+        // strategy: the winning cell comes forward and stays sharp, the rest sink back out of the light
+        const win = easeInOut(seg(T, 4.2, 4.7)) * (1 - easeInOut(seg(T, 5.0, 5.3)));
         for (let i = 0; i < N; i++) {
             const P = PLAN[i];
             let x, y, z, R, rx, ry, rz, th = 1, show = true;
@@ -687,6 +804,11 @@ export function createScene(canvas, { onFrame } = {}) {
                     x = lerp(x, P.grid[0], pb); y = lerp(y, P.grid[1], pb); z = lerp(z, 0, pe);
                     R = lerp(R, GR, pb); rx = lerp(rx, 0, pe); ry = lerp(ry, 0, pe); rz = lerp(rz, snapRz, pe);
                     col.lerp(P.cStrat, pe);
+                    if (win > 0) {
+                        // (phones have no focus blur, so the winner grows a little more there)
+                        if (i === 0) { z += 1.1 * win; R *= 1 + (tall || coarse ? 0.22 : 0.1) * win; }
+                        else { z -= (0.35 + 0.08 * P.ring) * win; col.multiplyScalar(1 - 0.55 * win); }
+                    }
                     // craft: a turning wave from the centre; the inner seven flip into screens
                     const pw = easeInOut(seg(T, 5.3 + P.ring * 0.16, 6.05 + P.ring * 0.16));
                     ry += pw * (P.screen ? Math.PI : Math.PI * 2);
@@ -698,7 +820,8 @@ export function createScene(canvas, { onFrame } = {}) {
                         scr.visible = flipped;
                         if (flipped) {
                             scr.position.set(x, y, z + 0.02);
-                            scr.rotation.set(0, ry - Math.PI, rz);
+                            // a hexagon looks the same every 60°: drop whole turns so the work stays upright
+                            scr.rotation.set(0, ry - Math.PI, rz - Math.round(rz / (Math.PI / 3)) * (Math.PI / 3));
                             scr.scale.setScalar(R * 0.86);
                             scr.material.opacity = 1;
                             show = false;
@@ -719,6 +842,7 @@ export function createScene(canvas, { onFrame } = {}) {
                 R *= lerp(1, i < 8 ? 1.06 : 1.24, pm);
                 th = lerp(1, 0.18, pm);
                 for (const sc of screens) sc.visible = false;
+                workLabel.visible = false;
             }
             // alive while held
             if (idle > 0 && R > 0) {
@@ -734,32 +858,53 @@ export function createScene(canvas, { onFrame } = {}) {
             m4.compose(v, q, s3);
             prisms.setMatrixAt(i, m4);
             prisms.setColorAt(i, col);
+            { // its cast colour: offset away from the light, wider and fainter the further the cell floats
+                const h = Math.max(0, z - CAUSTIC_Z);
+                const fall = 1 / (1 + h * 0.9);
+                v.set(x + cdx * h, y + cdy * h, CAUSTIC_Z);
+                e.set(0, 0, rz);
+                q.setFromEuler(e);
+                const cr = R * (1 + h * 0.18) * Math.abs(Math.cos(ry)) * Math.abs(Math.cos(rx));
+                s3.set(cr, cr, 1);
+                m4.compose(v, q, s3);
+                caustics.setMatrixAt(i, m4);
+                col.multiplyScalar(fall);
+                caustics.setColorAt(i, col);
+            }
         }
         prisms.instanceMatrix.needsUpdate = true;
         prisms.instanceColor.needsUpdate = true;
+        caustics.instanceMatrix.needsUpdate = true;
+        caustics.instanceColor.needsUpdate = true;
 
-        // the merge glows, then the real logo takes over
-        gl += 0.3 * Math.sin(Math.PI * seg(T, 9.3, 10.0));
-        glow.value = gl;
+        // the centre screen's caption chip, along its lower edge while the camera is in close
+        const lo = seg(T, 6.05, 6.35) * (1 - seg(T, 6.8, 7.0));
+        const s0 = screens[0];
+        workLabel.visible = lo > 0.001 && s0.visible;
+        if (workLabel.visible) {
+            workLabel.position.set(s0.position.x, s0.position.y - s0.scale.x * 0.52, s0.position.z + 0.04);
+            workLabel.rotation.set(0, s0.rotation.y, 0);
+            workLabel.scale.setScalar(s0.scale.x * 1.65);
+            workLabel.material.opacity = lo;
+        }
+
         // glass -> flat logo colour (9.5-9.85), then the real logo sits exactly on top
         const pf = easeInOut(seg(T, 9.5, 9.85));
         flat.value = pf;
         // never exactly 0: crossing 0 makes three.js build a different shader mid-scroll (a freeze)
-        glass.transmission = Math.max(0.001, 0.5 * (1 - pf));
+        glass.transmission = Math.max(0.001, TRANSMISSION * (1 - pf));
         glass.opacity = 1;
         prisms.visible = T < 10.0;
+        caustics.visible = prisms.visible;
+        caustics.material.uniforms.uI.value = 0.34 * seg(T, 0.4, 0.9) * (1 - pf);
         markMat.uniforms.uOpacity.value = seg(T, 9.8, 9.95);
-        wordMat.uniforms.uP.value = easeOut(seg(T, 10.65, 11.6));
-        word.visible = T > 10.6;
-
-        // light sweep across the finished head
-        const ps = seg(T, 9.0, 10.1);
-        sweep.intensity = Math.sin(Math.PI * ps) * 60;
-        sweep.position.set(group.position.x + lerp(-8, 8, ps) * k, group.position.y + 3 * k, 4);
+        // the name assembles while the logo moves aside, complete by the time the card settles (11.0)
+        wordMat.uniforms.uP.value = easeOut(seg(T, 10.3, 10.95));
+        word.visible = T > 10.25;
 
         // rings
         for (const r of rings) {
-            const p = seg(T, r.at, r.at + (r.at < 1 ? 1.3 : 1.0));
+            const p = seg(T, r.at, r.at + (r.at < 1 ? 1.3 : 0.6));
             const c = r.at < 1 ? [0, 0] : HEAD_C;
             r.m.visible = p > 0 && p < 1;
             r.m.position.set(c[0], c[1], 0);
@@ -778,20 +923,34 @@ export function createScene(canvas, { onFrame } = {}) {
         camera.getWorldDirection(fwd);
         backdrop.position.copy(camera.position).addScaledVector(fwd, 32);
         backdrop.quaternion.copy(camera.quaternion);
+        { // the light pool sits behind the cells, as the camera sees them
+            const pH = seg(T, 7.6, 8.4);
+            poolP.set(MARK_C[0] * pH, MARK_C[1] * pH, 0);
+            group.localToWorld(poolP);
+            poolP.sub(camera.position).multiplyScalar(32 / Math.max(0.1, poolP.dot(fwd))).add(camera.position);
+            backdrop.worldToLocal(poolP);
+            bu.uPool.value.set(poolP.x / 70 + 0.5 + ptrS.x * 0.015, poolP.y / 40 + 0.5 + ptrS.y * 0.02);
+            // (on portrait screens the cells are small on a tall frame: a smaller, softer pool,
+            // or the light washes their colour out)
+            bu.uPoolR.value = (tall ? 4 : 5) * k;
+            bu.uPoolI.value = (0.28 + 0.12 * seg(T, 7.7, 9.0)) * seg(T, 0.3, 1.0) * (1 - seg(T, 10.0, 10.9)) * (tall ? 0.8 : 1);
+        }
         const rise = seg(T, 7.7, 9.4) * (1 - seg(T, 10.1, 10.8)); // a sunrise rim light behind the head
-        rimA.color.copy(bgA).lerp(SUNRISE, rise);
+        rimA.color.copy(bgA).lerp(WHITE, 0.45).lerp(SUNRISE, rise);
         rimA.intensity = 1.4 + 1.6 * rise;
         rimA.position.set(F.x + lerp(9, 3, rise), F.y + lerp(5, lerp(-7, 3, easeOut(seg(T, 7.7, 9.6))), rise), -7);
-        rimB.color.copy(bgB);
-        rimB.intensity = 1.1 * (1 - seg(T, 11.3, 11.8));
+        rimB.color.copy(COOL_RIM);
+        rimB.intensity = 1.3 * (1 - seg(T, 11.3, 11.8));
 
         // lens streaks flare when the thought lands and when the logo completes
         const flash = Math.sin(Math.PI * seg(T, 0.55, 1.0)) + Math.sin(Math.PI * seg(T, 9.75, 10.4));
         streak.uniforms.uStrength.value = 0.2 * flash;
         streak.enabled = flash > 0.01 && quality > 0; // costs nothing between flares
 
-        // the title card: one slow light sweep across the finished logo
-        const sw = lerp(-250, 1450, easeInOut(seg(T, 11.15, 11.95)));
+        // the title card: once it has settled, one slow light sweep across the finished logo
+        // (by the clock, so it plays while the visitor rests here; again on the next arrival)
+        if (T > 10.9) { if (restAt < 0) restAt = time; } else restAt = -1;
+        const sw = lerp(-250, 1450, easeInOut(restAt < 0 ? 0 : clamp01((time - restAt - 0.35) / 1.9)));
         markMat.uniforms.uSweep.value = sw;
         wordMat.uniforms.uSweep.value = sw;
 
@@ -805,6 +964,10 @@ export function createScene(canvas, { onFrame } = {}) {
         if (pdv > 0) { ap = Math.max(ap, 0.0022 * pdv); fo = dist; }
         const pbd = seg(T, 7.6, 7.8) * (1 - seg(T, 9.0, 9.4));
         if (pbd > 0) { ap = Math.max(ap, 0.0014 * pbd); fo = dist; }
+        if (win > 0) {
+            group.localToWorld(v.set(PLAN[0].grid[0], PLAN[0].grid[1], 1.1));
+            ap = Math.max(ap, 0.0014 * win); fo = camera.position.distanceTo(v);
+        }
         bokeh.enabled = ap > 1e-5 && quality > 1 && !coarse;
         bokeh.uniforms.focus.value = fo;
         bokeh.uniforms.aperture.value = ap;
@@ -836,12 +999,13 @@ export function createScene(canvas, { onFrame } = {}) {
     const warm = () => {
         bokeh.enabled = true;
         streak.enabled = true;
-        screens.forEach((m) => { m.visible = true; });
+        const extras = [...screens, workLabel];
+        extras.forEach((m) => { m.visible = true; });
         const done = () => {
             try { composer.render(); } catch { /* first real frame will try again */ }
             bokeh.enabled = false;
             streak.enabled = false;
-            screens.forEach((m) => { m.visible = false; });
+            extras.forEach((m) => { m.visible = false; });
         };
         if (!renderer.compileAsync) { done(); return; }
         prisms.material = glassLite;
@@ -859,7 +1023,7 @@ export function createScene(canvas, { onFrame } = {}) {
     return {
         setTarget: (t, velocity = 0) => { target = Math.max(0, Math.min(T_END, t)); vel = velocity; },
         jump: (t) => { target = T = t; },
-        debug: { glass, key, rimA, rimB, bloom, bokeh, streak, glow, rimGlow, renderer, composer, stepDown, quality: () => quality, gpu: () => lastGpu },
+        debug: { glass, key, rimA, rimB, bloom, bokeh, streak, renderer, composer, stepDown, quality: () => quality, gpu: () => lastGpu },
         setActive: (on) => {
             wanted = on;
             if (calib) { if (on) endCalibration(); return; } // the visitor arrived: stop testing
@@ -874,9 +1038,13 @@ export function createScene(canvas, { onFrame } = {}) {
             ro.disconnect();
             composer.dispose(); rt.dispose();
             catcher.geometry.dispose(); catcher.material.dispose();
+            caustics.geometry.dispose(); caustics.material.dispose();
+            window.removeEventListener('pointermove', onPointer);
+            window.removeEventListener('deviceorientation', onOrient);
             prismGeo.dispose(); glass.dispose(); glassLite.dispose(); screenGeo.dispose(); ringGeo.dispose();
             screens.forEach((s) => { s.material.map?.dispose(); s.material.dispose(); });
             markTex.dispose(); wordTex.dispose(); markMat.dispose(); wordMat.dispose();
+            workLabel.geometry.dispose(); workLabel.material.map?.dispose(); workLabel.material.dispose();
             backdrop.geometry.dispose(); backdrop.material.dispose();
             env.dispose(); pmrem.dispose();
             renderer.dispose();

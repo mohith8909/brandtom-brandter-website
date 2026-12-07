@@ -1,53 +1,95 @@
-/* Phones and tablets only; below the header (z-index 1000) so the phone menu covers it */
+/* Below the header (z-index 1000) so the phone menu covers it.
+   Hidden states also use visibility (after the fade), so a hidden button can't be
+   reached with the keyboard or a screen reader. */
 .whatsappBtn {
-    display: none;
+    position: fixed;
+    right: 26px;
+    bottom: calc(26px + env(safe-area-inset-bottom, 0px));
+    z-index: 999;
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #25D366;
+    color: #fff;
+    box-shadow: 0 10px 24px -6px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.12) inset;
+    transform: translateY(120px) scale(0.6);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: transform 0.6s cubic-bezier(0.22, 1.4, 0.36, 1), opacity 0.3s ease, visibility 0s linear 0.6s;
+    /* the footer lifts this clear of its bottom bar (sets --float-lift on <html>) */
+    translate: 0 calc(-1 * var(--float-lift, 0px));
+}
+
+.shown {
+    transform: none;
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transition-delay: 0s;
+}
+
+.shown:active {
+    transform: scale(0.94);
+}
+
+.whatsappBtn:focus-visible {
+    outline: 3px solid #fff;
+    outline-offset: 3px;
 }
 
 @media (max-width: 1200px) {
     .whatsappBtn {
-        position: fixed;
         right: 18px;
         bottom: calc(18px + env(safe-area-inset-bottom, 0px));
-        z-index: 999;
-        width: 54px;
-        height: 54px;
-        border-radius: 50%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        background: #25D366;
-        color: #fff;
-        box-shadow: 0 10px 24px -6px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.12) inset;
-        transform: translateY(120px) scale(0.6);
-        opacity: 0;
-        transition: transform 0.6s cubic-bezier(0.22, 1.4, 0.36, 1), opacity 0.3s ease;
     }
+}
 
-    .shown {
-        transform: none;
+/* "Chat with us", sliding out to the left on hover (desktop) */
+.label {
+    position: absolute;
+    right: calc(100% + 12px);
+    top: 50%;
+    transform: translate(8px, -50%);
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: rgba(10, 10, 15, 0.9);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .shown:hover .label,
+    .shown:focus-visible .label {
         opacity: 1;
-    }
-
-    .whatsappBtn:active {
-        transform: scale(0.94);
+        transform: translate(0, -50%);
     }
 }
 
-@media (max-width: 1200px) and (prefers-reduced-motion: reduce) {
-    .whatsappBtn {
-        transition: none;
+@media (prefers-reduced-motion: reduce) {
+    .whatsappBtn,
+    .label {
+        transition: opacity 0.2s ease, visibility 0s linear 0.2s;
+    }
+    .shown {
+        transition-delay: 0s;
     }
 }
 
-/* The phone menu has its own WhatsApp link; get out of its way */
+/* The phone menu has its own WhatsApp link, and the 3D story keeps its captions clear */
 :global(html.menu-open) .whatsappBtn,
 :global(html.story-pinned) .whatsappBtn {
     opacity: 0;
+    visibility: hidden;
     pointer-events: none;
     transform: translateY(120px) scale(0.6);
-}
-
-/* the footer lifts this clear of its bottom bar (sets --float-lift on <html>) */
-.whatsappBtn {
-    translate: 0 calc(-1 * var(--float-lift, 0px));
+    transition-delay: 0s, 0s, 0.6s;
 }

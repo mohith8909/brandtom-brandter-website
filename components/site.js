@@ -6,11 +6,16 @@
 // The live site's address, for links shared outside the site (search engines, social cards)
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://brandtomandbrandter.com').replace(/\/+$/, '');
 
+// WhatsApp chats open with a message already written; whatsappHref() builds a link for any message
+const WHATSAPP_NUMBER = '919585050047';
+export const WHATSAPP_HELLO = 'Hi Brandtom & Brandter, I would like to discuss a project.';
+export const whatsappHref = (text = WHATSAPP_HELLO) => `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
+
 export const CONTACT = {
     phone: '+91 95850 50047',
     tel: 'tel:+919585050047',
     email: 'contactus@brandtomandbrandter.com',
-    whatsapp: 'https://wa.me/919585050047?text=Hi%20Brandtom%20%26%20Brandter%2C%20I%20would%20like%20to%20discuss%20a%20project.',
+    whatsapp: whatsappHref(),
     address: '2 A, M P Avenue, Abbusali St, Saligramam, Chennai, Tamil Nadu 600093',
     company: 'Brandtom & Brandter India Pvt. Ltd.',
 };

@@ -13,6 +13,10 @@ import { gsap, ScrollTrigger, prefersReducedMotion, whenIntroDone } from '../Mot
  * get the lighter SVG version (ThoughtStory).
  */
 
+// Which version of the story plays: the filmed one (a scroll-driven film, filmPlayer.js)
+// or the live 3D glass (scene.js). Both take the same calls and share the captions below.
+const FILM = true;
+
 const T_END = 12;
 const STEPS = [
     { at: 0, n: '01', name: 'The Spark', line: 'Every idea starts with a SPARK.', sub: 'Bring us yours, however small it looks.', pos: 'mid' },
@@ -53,7 +57,7 @@ export default function GlassStory() {
     const skipRef = useRef(null);
 
     useEffect(() => {
-        if (prefersReducedMotion() || !hasWebGL2()) { setLite(true); return; }
+        if (prefersReducedMotion() || (!FILM && !hasWebGL2())) { setLite(true); return; } // (the film needs no 3D support)
         const el = root.current;
         let scene = null, dead = false, st = null, io = null, cancelCalib = null;
         // draw only while the story is on screen and its canvas hasn't faded out below
@@ -87,22 +91,29 @@ export default function GlassStory() {
             }
         });
         // widescreen bars slide in for the dive and the head build
+        // (the 3D version's own effects: the film has its cuts and light built in)
         const bars = q(`.${styles.letterbox}`);
         gsap.set(bars, { scaleY: 0 });
-        tl.to(bars, { scaleY: 1, duration: 0.55, ease: 'power2.inOut' }, 6.8);
-        tl.to(bars, { scaleY: 0, duration: 0.6, ease: 'power2.inOut' }, 9.85);
+        if (!FILM) {
+            tl.to(bars, { scaleY: 1, duration: 0.55, ease: 'power2.inOut' }, 6.8);
+            tl.to(bars, { scaleY: 0, duration: 0.6, ease: 'power2.inOut' }, 9.85);
+        }
         // a flash of light as the camera passes through the work screen, covering the cut to the head
         const flash = q(`.${styles.flash}`);
         gsap.set(flash, { autoAlpha: 0 });
-        tl.to(flash, { autoAlpha: 0.9, duration: 0.12, ease: 'power2.in' }, 7.45);
-        tl.to(flash, { autoAlpha: 0, duration: 0.4, ease: 'power2.out' }, 7.6);
+        if (!FILM) {
+            tl.to(flash, { autoAlpha: 0.9, duration: 0.12, ease: 'power2.in' }, 7.45);
+            tl.to(flash, { autoAlpha: 0, duration: 0.4, ease: 'power2.out' }, 7.6);
+        }
         // 2. the last frame settles into the page's ink, so the next section follows without a seam
         const endFade = q(`.${styles.endFade}`);
         gsap.set(endFade, { autoAlpha: 0 });
         tl.to(endFade, { autoAlpha: 1, duration: 0.7, ease: 'none' }, 11.2);
         // 3. the progress bar steps back (but stays usable) while the widescreen bars are in
-        tl.to(q(`.${styles.bar}`), { opacity: 0.4, duration: 0.3 }, 6.75);
-        tl.to(q(`.${styles.bar}`), { opacity: 1, duration: 0.3 }, 10.1);
+        if (!FILM) {
+            tl.to(q(`.${styles.bar}`), { opacity: 0.4, duration: 0.3 }, 6.75);
+            tl.to(q(`.${styles.bar}`), { opacity: 1, duration: 0.3 }, 10.1);
+        }
         tl.to({}, { duration: 0.01 }, T_END);
 
         let cine = false;
@@ -124,7 +135,7 @@ export default function GlassStory() {
         const onFrame = (T) => {
             tl.time(T, false);
             light(T);
-            setCine(T > 6.8 && T < 10.1 && !!st?.isActive);
+            setCine(!FILM && T > 6.8 && T < 10.1 && !!st?.isActive);
             gsap.set(bar, { scaleX: T / T_END });
         };
 
@@ -133,7 +144,8 @@ export default function GlassStory() {
         st = ScrollTrigger.create({
             trigger: el,
             start: 'top top',
-            end: () => `+=${window.innerHeight * (window.innerWidth < window.innerHeight ? 4.2 : 4.8)}`,
+            // (the film is scrubbed freely, so it gets a longer run of scroll than the 3D story)
+            end: () => `+=${window.innerHeight * (FILM ? (window.innerWidth < window.innerHeight ? 6 : 7) : (window.innerWidth < window.innerHeight ? 4.2 : 4.8))}`,
             pin: true,
             refreshPriority: 1,
             // while the story holds the screen, the floating buttons step aside (see their CSS)
@@ -141,11 +153,19 @@ export default function GlassStory() {
             onUpdate: (self) => scene?.setTarget(warp(self.progress), self.getVelocity()),
             onRefresh: (self) => scene?.setTarget(warp(self.progress)),
         });
-        // one scroll moves one part (the dots jump straight to one)
-        const stepper = createStepper({ st, stops: STOPS, tEnd: T_END });
+        // 3D: one scroll moves one part. Film: the scroll scrubs it freely (slowing at each
+        // part), and the dots glide to a part's resting frame.
+        const stepper = FILM ? null : createStepper({ st, stops: STOPS, tEnd: T_END });
+        const goTo = (i) => {
+            if (stepper) { stepper.go(i); return; }
+            const y = st.start + (STOPS[i] / T_END) * (st.end - st.start);
+            const lenis = window.__lenis;
+            if (lenis) lenis.scrollTo(y, { duration: 1.6 });
+            else window.scrollTo({ top: y, behavior: 'smooth' });
+        };
         const onDot = (e) => {
             const b = e.target.closest(`.${styles.dot}`);
-            if (b) stepper.go(Number(b.dataset.i));
+            if (b) goTo(Number(b.dataset.i));
         };
         el.addEventListener('click', onDot);
 
@@ -198,10 +218,10 @@ export default function GlassStory() {
         const onLost = (e) => { e.preventDefault(); fallBack(); };
         canvas.current.addEventListener('webglcontextlost', onLost);
 
-        import('./scene').then(({ createScene }) => {
+        (FILM ? import('./filmPlayer') : import('./scene')).then((mod) => {
             if (dead) return;
             try {
-                scene = createScene(canvas.current, { onFrame });
+                scene = FILM ? mod.createFilmPlayer(canvas.current, { onFrame }) : mod.createScene(canvas.current, { onFrame });
             } catch {
                 fallBack();
                 return;
@@ -233,7 +253,7 @@ export default function GlassStory() {
             io?.disconnect();
             cancelCalib?.();
             el.removeEventListener('click', onDot);
-            stepper.destroy();
+            stepper?.destroy();
             st?.kill();
             exit.scrollTrigger?.kill();
             exit.kill();
@@ -251,6 +271,7 @@ export default function GlassStory() {
             <section ref={root} className={styles.story} id="story" data-chapter="Our Story" aria-labelledby="glass-story-h">
                 <h2 id="glass-story-h" className={styles.srOnly}>How one idea becomes a brand</h2>
                 <canvas ref={canvas} className={styles.canvas} aria-hidden="true" />
+                {FILM && <span className={styles.scrim} aria-hidden="true" />}
                 <span className={`${styles.letterbox} ${styles.lbTop}`} aria-hidden="true" />
                 <span className={`${styles.letterbox} ${styles.lbBottom}`} aria-hidden="true" />
                 <span className={styles.flash} aria-hidden="true" />

@@ -25,6 +25,19 @@
     opacity: 1;
 }
 
+/* film only: shade behind the captions, so the small lines stay readable over bright footage */
+.scrim {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(to right, rgba(10, 10, 15, 0.72) 0%, rgba(10, 10, 15, 0.45) 30%, rgba(10, 10, 15, 0) 55%);
+}
+
+@media (max-aspect-ratio: 1/1) {
+    /* on tall screens the film already fades into the page colour below it, behind the captions */
+    .scrim { display: none; }
+}
+
 /* Captions: one at a time, each step sitting at its own height */
 .copy {
     position: absolute;
@@ -244,7 +257,7 @@
         width: auto;
         top: auto;
         height: 38vh;
-        bottom: 60px;
+        bottom: 80px; /* clear of the part dots and the skip button */
     }
 
     .high, .mid, .low {
@@ -254,7 +267,7 @@
     }
 
     .line {
-        font-size: clamp(1.9rem, 8.4vw, 2.8rem);
+        font-size: clamp(1.75rem, 7.8vw, 2.8rem); /* "From thoughts to impact." fits one line at 375 px */
     }
 
     .meta {
@@ -361,3 +374,4 @@
         inset: -8px -4px;
     }
 }
+
