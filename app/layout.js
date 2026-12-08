@@ -21,8 +21,8 @@ const dmSans = localFont({
 });
 
 
-const TITLE = "Brandtom & Brandter | Marketing Solutions Agency";
-const DESCRIPTION = "Brandtom & Brandter specialises in full-spectrum marketing solutions, turning ideas into impact from concept to execution. We blend strategy, creativity, and psychology to build brands that connect, convert, and endure.";
+const TITLE = "Brandtom & Brandter | Marketing & Branding Agency in Chennai";
+const DESCRIPTION = "Full-spectrum marketing agency in Chennai and Kochi: brand strategy, creative campaigns, content, digital and influencer marketing, from idea to impact.";
 
 export const metadata = {
   metadataBase: new URL(SITE_URL),

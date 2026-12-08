@@ -1270,3 +1270,235 @@
     .leadBody { padding: 4px 14px 16px; }
     .when { margin-left: 0; }
 }
+
+/* ---------- staff tools in the top bar ---------- */
+.barTools {
+    display: flex;
+    gap: 4px;
+    padding-left: 14px;
+    border-left: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.barToolLink {
+    padding: 7px 12px;
+    border-radius: 100px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: rgba(255, 255, 255, 0.7);
+}
+
+.barToolLink:hover {
+    color: #fff;
+}
+
+.barToolLink[aria-current='page'] {
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
+}
+
+.barToolLink:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+}
+
+/* ---------- Opportunities ---------- */
+.lead[style] {
+    border-left-width: 5px;
+    border-left-style: solid;
+}
+
+.oppName {
+    max-width: 100%;
+}
+
+.oppOrg {
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: #4b505b;
+}
+
+.oppDate {
+    padding: 3px 10px;
+    border-radius: 100px;
+    background: #eef3fb;
+    color: #1d4f8f;
+    font-size: 0.76rem;
+    font-weight: 700;
+}
+
+.oppSoon {
+    background: #fff1d6;
+    color: #8a5200;
+}
+
+.oppPast {
+    background: #eceef1;
+    color: #6b7180;
+}
+
+.oppHeadline {
+    margin: 0 0 10px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.oppPitch {
+    margin: 0 0 12px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: var(--c-paper);
+    font-size: 0.92rem;
+    line-height: 1.5;
+}
+
+.oppSources {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 6px;
+}
+
+.draft {
+    margin-top: 10px;
+    padding: 14px;
+    border-radius: 14px;
+    border: 1.5px solid rgba(10, 10, 15, 0.1);
+    display: grid;
+    gap: 10px;
+}
+
+.draftField {
+    display: grid;
+    gap: 5px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: #4b505b;
+}
+
+.draftField small {
+    font-weight: 500;
+    color: #8a8f99;
+}
+
+.draftField input,
+.draftField select,
+.draftField textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1.5px solid rgba(10, 10, 15, 0.14);
+    background: #fff;
+    font-family: var(--font-primary);
+    font-size: 0.95rem;
+    font-weight: 400;
+    color: var(--c-ink);
+    line-height: 1.5;
+}
+
+.draftField textarea {
+    resize: vertical;
+}
+
+.draftField input:focus-visible,
+.draftField select:focus-visible,
+.draftField textarea:focus-visible {
+    outline: 2px solid var(--c-ink);
+    outline-offset: 1px;
+}
+
+.draftTools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 16px;
+}
+
+.draftBtn {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 100px;
+    background: var(--c-ink);
+    color: #fff;
+    font-family: var(--font-primary);
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.draftBtn:hover {
+    background: var(--color-accent);
+}
+
+.draftBtn:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+.draftBtn:focus-visible,
+.addOpp:focus-visible {
+    outline: 2px solid var(--c-ink);
+    outline-offset: 3px;
+}
+
+.addOpp {
+    margin: 0 0 18px;
+    min-height: 42px;
+    padding: 0 18px;
+    border: 1.5px dashed rgba(10, 10, 15, 0.25);
+    border-radius: 100px;
+    background: #fff;
+    font-family: var(--font-primary);
+    font-size: 0.92rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.addOpp:hover {
+    border-color: var(--c-ink);
+}
+
+.addForm {
+    margin: 0 0 20px;
+    padding: 18px 20px;
+    border-radius: 20px;
+    background: #fff;
+    display: grid;
+    gap: 14px;
+    font-family: var(--font-primary);
+}
+
+.addTitle {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.2rem;
+    letter-spacing: -0.02em;
+}
+
+.addGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 12px;
+}
+
+.addWide {
+    grid-column: 1 / -1;
+}
+
+@media (max-width: 640px) {
+    .barTools {
+        padding-left: 8px;
+    }
+
+    .barToolLink {
+        padding: 6px 8px;
+        font-size: 0.72rem;
+        letter-spacing: 0.02em;
+    }
+}

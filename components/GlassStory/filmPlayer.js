@@ -4,7 +4,7 @@
  * at their pace and in any browser. It takes the same calls as the 3D scene (scene.js),
  * so GlassStory can use either.
  *
- * Loading: nothing until the intro is over (calibrate) or the story comes near (setActive).
+ * Loading: nothing until the visitor scrolls towards the story (GlassStory calls calibrate).
  * Then the opening seconds, then every 16th frame, so the whole story works within a moment,
  * and the frames in between fill in after. Phones load every second frame (and blend between
  * them); with data saver on, only a sparse set loads.
@@ -74,10 +74,10 @@ export function createFilmPlayer(canvas, { onFrame } = {}) {
     let T = 0, target = 0, last = performance.now(), raf = 0, active = false, dead = false;
     let W = 1, H = 1, tall = false;
     // the opening: -1 not started, then the time it started; done once it has played (or skipped)
-    let introAt = -1, introDone = false, activeSince = 0;
+    let introAt = -1, introDone = false, activeSince = 0, introProg = 0;
 
-    const introP = (now) => (introDone ? 1 : introAt < 0 ? 0 : Math.min(1, (now - introAt) / 1000 / INTRO_SECS));
-    const shownTime = (now) => filmTime(T) * easeOut(introP(now));
+    const introP = () => (introDone ? 1 : introProg);
+    const shownTime = () => filmTime(T) * easeOut(introP());
     const toFrame = (f) => Math.max(0, Math.min(FRAMES - 1, Math.round(f * FPS)));
     let shown = 0;                                  // frame on screen now
     const aim = () => toFrame(filmTime(target));    // frame the playhead is heading for
@@ -156,7 +156,7 @@ export function createFilmPlayer(canvas, { onFrame } = {}) {
     let drawnIdx = -1, drawMs = 0;
     const draw = (now) => {
         const t0 = performance.now();
-        const p = Math.max(0, Math.min(FRAMES - 1, shownTime(now) * FPS));
+        const p = Math.max(0, Math.min(FRAMES - 1, shownTime() * FPS));
         const f = Math.round(p);
         if (f !== shown) { shown = f; ensure(); }
         let a = below(p), b = above(p);
@@ -193,6 +193,22 @@ export function createFilmPlayer(canvas, { onFrame } = {}) {
             ctx.globalAlpha = mix;
             ctx.drawImage(bmps[b], x, y, w, h);
             ctx.globalAlpha = 1;
+        }
+        // the film's pure blacks lifted to the page's own ink, so its dark edges match the page
+        ctx.globalCompositeOperation = 'lighten';
+        ctx.fillStyle = '#0a0a0f';
+        ctx.fillRect(0, 0, cw, ch);
+        ctx.globalCompositeOperation = 'source-over';
+        // while the story slides up into view, its top edge melts into the section above
+        // (gone by the time the story fills the screen)
+        const top = canvas.getBoundingClientRect().top;
+        const k = Math.max(0, Math.min(1, top / (H * 0.5)));
+        if (k > 0.01) {
+            const g = ctx.createLinearGradient(0, 0, 0, ch * 0.35);
+            g.addColorStop(0, `rgba(10,10,15,${k})`);
+            g.addColorStop(1, 'rgba(10,10,15,0)');
+            ctx.fillStyle = g;
+            ctx.fillRect(0, 0, cw, ch * 0.35);
         }
         if (tall) {
             const g = ctx.createLinearGradient(0, y + h * 0.7, 0, y + h);
@@ -237,7 +253,11 @@ export function createFilmPlayer(canvas, { onFrame } = {}) {
         T += (target - T) * (1 - Math.exp(-dt * 9));
         if (Math.abs(target - T) < 1e-4) T = target;
         introCheck(now);
-        if (!introDone && introP(now) >= 1) { introDone = true; ensure(); }
+        if (!introDone && introAt >= 0) {
+            // a visitor scrolling on before the opening ends doesn't wait for it: it hurries
+            introProg = Math.min(1, introProg + dt / (target > 0.95 ? 0.45 : INTRO_SECS));
+            if (introProg >= 1) { introDone = true; ensure(); }
+        }
         draw(now);   // every frame while on screen: the drift keeps moving
         onFrame?.(T);
         raf = requestAnimationFrame(frame);
@@ -264,9 +284,9 @@ export function createFilmPlayer(canvas, { onFrame } = {}) {
         setActive: (on) => {
             if (on && !active) activeSince = performance.now();
             active = on;
-            if (on) { start(); wake(); }
+            if (on) wake();
         },
-        // called once the intro is over and the page is idle: start loading the frames
+        // called once the visitor heads for the story: start loading the frames
         calibrate: start,
         resize,
         debug: {

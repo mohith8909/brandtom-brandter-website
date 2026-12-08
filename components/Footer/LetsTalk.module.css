@@ -52,25 +52,30 @@
 .word {
     position: relative;
     font-family: var(--font-primary);
-    font-weight: 700;
+    font-weight: 800;
     font-size: clamp(4rem, 16.5vw, 21rem);
     line-height: 0.88;
-    letter-spacing: -0.065em;
+    letter-spacing: -0.035em;
     white-space: nowrap;
     margin-bottom: 60px;
     margin-left: -0.04em;
 }
 
+/* Each letter rises from behind its baseline: only the bottom edge clips, so letters
+   lifted by the cursor and glyphs wider than their (tightly spaced) box are never cut */
 .mask {
     display: inline-block;
-    overflow: hidden;
     vertical-align: top;
-    padding: 0.06em 0.01em 0.04em;
-    margin: -0.06em -0.01em -0.04em;
+    clip-path: inset(-0.6em -0.4em 0 -0.4em);
 }
 
+/* The padding gives the colour fill room to cover the whole glyph (background-clip: text
+   only paints inside the box, and the tight letter-spacing makes glyphs overhang it);
+   the negative margin keeps the spacing the same */
 .ch {
     display: inline-block;
+    padding: 0.12em 0.1em 0.02em;
+    margin: -0.12em -0.1em -0.02em;
     transform: translateY(105%);
     color: var(--color-white);
     will-change: transform;
@@ -81,13 +86,11 @@
 @supports ((-webkit-background-clip: text) or (background-clip: text)) {
     .ch {
         color: transparent;
+        /* the logo spectrum runs across the word; a soft light drifts over it */
         background-image:
-            radial-gradient(28% 70% at 12% 45%, var(--c-coral), transparent 70%),
-            radial-gradient(26% 80% at 34% 70%, var(--c-magenta), transparent 72%),
-            radial-gradient(24% 70% at 52% 30%, var(--c-plum), transparent 70%),
-            radial-gradient(28% 80% at 70% 60%, var(--c-blue), transparent 72%),
-            radial-gradient(24% 70% at 90% 35%, var(--c-lime), transparent 70%),
-            linear-gradient(#fff, #fff);
+            radial-gradient(18% 55% at 30% 32%, rgba(255, 255, 255, 0.55), transparent 70%),
+            radial-gradient(16% 50% at 68% 70%, rgba(255, 255, 255, 0.35), transparent 70%),
+            linear-gradient(100deg, var(--c-coral) 14%, var(--c-magenta) 34%, var(--c-plum) 50%, var(--c-royal) 62%, var(--c-blue) 76%, var(--c-lime) 94%);
         background-size: calc(var(--mh-w, 100vw) * 1.4) calc(var(--mh-h, 20vw) * 1.6);
         background-position: calc(var(--mh-mx, -20vw) - var(--mh-l, 0px)) calc(var(--mh-my, -6vw) - var(--mh-t, 0px));
         background-repeat: no-repeat;

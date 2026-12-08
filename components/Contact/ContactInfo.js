@@ -20,7 +20,7 @@ export default function ContactInfo() {
 
                     <div className={styles.rightCol}>
                         <FadeIn className={styles.infoBlock} delay={0.5}>
-                            <h4 className={styles.infoTitle}>Our offices</h4>
+                            <h3 className={styles.infoTitle}>Our offices</h3>
                             {OFFICES.map((o) => (
                                 <div key={o.city} className={styles.office}>
                                     <p className={styles.officeLabel}>{o.label}</p>
@@ -37,7 +37,7 @@ export default function ContactInfo() {
                         </FadeIn>
 
                         <FadeIn className={styles.infoBlock} delay={0.6}>
-                            <h4 className={styles.infoTitle}>Contact Details</h4>
+                            <h3 className={styles.infoTitle}>Contact Details</h3>
                             <a href="mailto:contactus@brandtomandbrandter.com" className={styles.link}>
                                 contactus@brandtomandbrandter.com
                             </a>

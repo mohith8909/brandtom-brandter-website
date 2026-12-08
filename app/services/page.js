@@ -6,8 +6,8 @@ import FadeIn from '@/components/UI/FadeIn';
 import SplitReveal from '@/components/Motion/SplitReveal';
 import ServicesGallery from '@/components/ServicesGallery/ServicesGallery';
 
-const TITLE = "Our Services | Brandtom & Brandter";
-const DESCRIPTION = "Explore our full range of marketing solutions, from creative campaigns to digital architecture.";
+const TITLE = "Marketing & Branding Services | Brandtom & Brandter";
+const DESCRIPTION = "Brand strategy, creative campaigns, content, digital marketing, design, ad films and influencer marketing, from one team in Chennai and Kochi.";
 
 export const metadata = {
     title: TITLE,

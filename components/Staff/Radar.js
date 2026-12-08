@@ -203,7 +203,7 @@ function Contacts({ lead, record, providers, onRecord, lookup }) {
 
 /* ---------- status, owner and notes on one lead ---------- */
 
-function Work({ lead, state, notes, staff, me, onState, onNote }) {
+export function Work({ lead, state, notes, staff, me, onState, onNote }) {
     const [open, setOpen] = useState(false);
     const [draft, setDraft] = useState('');
     const [err, setErr] = useState('');

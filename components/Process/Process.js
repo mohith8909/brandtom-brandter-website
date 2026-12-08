@@ -1,20 +1,41 @@
 'use client';
 import { useRef } from 'react';
+import Link from 'next/link';
 import styles from './Process.module.css';
+import { BRIEF_HREF, CONTACT } from '../site';
 import SplitReveal from '../Motion/SplitReveal';
 import { gsap, ScrollTrigger, useGSAP, prefersReducedMotion } from '../Motion/gsap';
 
 /*
- * Spark -> Strategy -> Expression -> Impact.
+ * Spark -> Strategy -> Expression -> Impact: what happens at each stage and what it
+ * includes, then the way to start one.
  * Desktop: the section pins; a line in the logo spectrum draws across the four steps
  * and each step lights up in its own colour as the line reaches it, while the giant
  * background word changes. Mobile: the same steps stacked, with the line drawing downward.
+ *
+ * "Includes" lists only what the services and the story already say we do.
  */
 const STEPS = [
-    { n: '01', title: 'Spark', color: 'var(--c-coral)', text: 'We dig into your brand, your audience and your market until we find the one insight worth building on.' },
-    { n: '02', title: 'Strategy', color: 'var(--c-blue)', text: 'That insight becomes positioning, a clear message and a plan, with the right channels for your budget.' },
-    { n: '03', title: 'Expression', color: 'var(--c-magenta)', text: 'Ideas take form as campaigns, content, films and design, crafted to stop the scroll and stay remembered.' },
-    { n: '04', title: 'Impact', color: 'var(--c-lime)', text: 'We launch, measure and refine, so the work keeps performing and the brand keeps growing.' },
+    {
+        n: '01', title: 'Spark', stage: 'Discovery', color: 'var(--c-coral)',
+        text: 'We dig into your brand, your audience and your market until we find the one insight worth building on.',
+        includes: ['Brand, audience and market research', 'Workshops with your team', 'The insight to build on'],
+    },
+    {
+        n: '02', title: 'Strategy', stage: 'Positioning & plan', color: 'var(--c-blue)',
+        text: 'That insight becomes positioning, a clear message and a plan, with the right channels for your budget.',
+        includes: ['Core brand strategy and positioning', 'The big idea and key message', 'A channel plan for your budget'],
+    },
+    {
+        n: '03', title: 'Expression', stage: 'Creative & production', color: 'var(--c-magenta)',
+        text: 'Ideas take form as campaigns, content, films and design, crafted to stop the scroll and stay remembered.',
+        includes: ['Campaign concepts', 'Copy, design and brand voice', 'Ad films, shoots and social content'],
+    },
+    {
+        n: '04', title: 'Impact', stage: 'Launch & growth', color: 'var(--c-lime)',
+        text: 'We launch, measure and refine, so the work keeps performing and the brand keeps growing.',
+        includes: ['Targeted ads, social media and SEO', 'Influencer partnerships', 'Measuring and refining what runs'],
+    },
 ];
 
 export default function Process() {
@@ -44,19 +65,20 @@ export default function Process() {
         const mm = gsap.matchMedia();
         mm.add('(min-width: 901px)', () => {
             setActive(0);
-            gsap.set(words, { autoAlpha: 0, yPercent: 20 });
+            gsap.set(words, { autoAlpha: 0, yPercent: 12 });
             gsap.set(words[0], { autoAlpha: 1, yPercent: 0 });
             const tl = gsap.timeline({
                 scrollTrigger: {
-                    trigger: root.current, start: 'top top', end: '+=220%', scrub: 0.8, pin: true,
+                    trigger: root.current, start: 'top top', end: '+=200%', scrub: 0.8, pin: true,
                     // derived from scroll position, so it is right in both directions
                     onUpdate: (self) => setActive(Math.min(STEPS.length - 1, Math.floor(self.progress * STEPS.length))),
                 },
             });
             tl.fromTo(q(`.${styles.lineFill}`), { scaleX: 0 }, { scaleX: 1, duration: STEPS.length, ease: 'none' }, 0);
             for (let i = 1; i < STEPS.length; i++) {
-                tl.to(words[i - 1], { autoAlpha: 0, yPercent: -20, duration: 0.4 }, i)
-                    .to(words[i], { autoAlpha: 1, yPercent: 0, duration: 0.4 }, i);
+                // the old word is gone before the new one arrives: never two at once
+                tl.to(words[i - 1], { autoAlpha: 0, yPercent: -12, duration: 0.25 }, i - 0.25)
+                    .to(words[i], { autoAlpha: 1, yPercent: 0, duration: 0.3 }, i + 0.02);
             }
         });
         mm.add('(max-width: 900px)', () => {
@@ -91,12 +113,32 @@ export default function Process() {
                 <div className={styles.line}><div className={styles.lineFill} /></div>
                 {STEPS.map((s) => (
                     <div key={s.n} className={styles.step} style={{ '--c': s.color }}>
-                        <span className={styles.node} />
-                        <span className={styles.num}>{s.n}</span>
+                        <span className={styles.node} aria-hidden="true" />
+                        <span className={styles.num}>{s.n} <span className={styles.stage}>{s.stage}</span></span>
                         <h3 className={styles.title}>{s.title}</h3>
                         <p className={styles.text}>{s.text}</p>
+                        <p className={styles.includesLabel} id={`process-${s.n}-includes`}>Includes</p>
+                        <ul className={styles.includes} aria-labelledby={`process-${s.n}-includes`}>
+                            {s.includes.map((x) => <li key={x}>{x}</li>)}
+                        </ul>
                     </div>
                 ))}
+            </div>
+
+            <div className={styles.cta}>
+                <p className={styles.ctaText}>
+                    <strong>Every project starts with a conversation.</strong>{' '}
+                    Tell us where you are, and we’ll reply within a working day.
+                </p>
+                <div className={styles.ctaButtons}>
+                    <Link href={BRIEF_HREF} className={styles.ctaPrimary}>
+                        <span className="roll"><span>Start a project</span><span aria-hidden="true">Start a project</span></span>
+                        <span aria-hidden="true">→</span>
+                    </Link>
+                    <a href={CONTACT.whatsapp} target="_blank" rel="noopener noreferrer" className={styles.ctaSecondary}>
+                        <span className="roll"><span>WhatsApp us</span><span aria-hidden="true">WhatsApp us</span></span>
+                    </a>
+                </div>
             </div>
         </section>
         </div>

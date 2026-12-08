@@ -59,7 +59,7 @@ export default function GlassStory() {
     useEffect(() => {
         if (prefersReducedMotion() || (!FILM && !hasWebGL2())) { setLite(true); return; } // (the film needs no 3D support)
         const el = root.current;
-        let scene = null, dead = false, st = null, io = null, cancelCalib = null;
+        let scene = null, dead = false, st = null, vis = null, near = null, cancelCalib = null;
         // draw only while the story is on screen and its canvas hasn't faded out below
         let seen = false, gone = false;
         const syncActive = () => scene?.setActive(seen && !gone);
@@ -84,7 +84,9 @@ export default function GlassStory() {
             }
             const next = STEPS[i + 1];
             if (next) {
-                const out = STEPS[i].out ?? next.at - 0.32; // a step can leave early, e.g. before the fly-through
+                // a step can leave early, e.g. before the fly-through; otherwise it is gone just
+                // as the next one arrives, so two captions never show at once
+                const out = STEPS[i].out ?? next.at - 0.45;
                 tl.to(words, { yPercent: -110, duration: 0.3, stagger: 0.02, ease: 'power2.in' }, out);
                 tl.to(bits, { autoAlpha: 0, duration: 0.25 }, out);
                 tl.set(s, { autoAlpha: 0 }, Math.max(out + 0.35, next.at));
@@ -145,7 +147,7 @@ export default function GlassStory() {
             trigger: el,
             start: 'top top',
             // (the film is scrubbed freely, so it gets a longer run of scroll than the 3D story)
-            end: () => `+=${window.innerHeight * (FILM ? (window.innerWidth < window.innerHeight ? 6 : 7) : (window.innerWidth < window.innerHeight ? 4.2 : 4.8))}`,
+            end: () => `+=${window.innerHeight * (FILM ? 6 : (window.innerWidth < window.innerHeight ? 4.2 : 4.8))}`,
             pin: true,
             refreshPriority: 1,
             // while the story holds the screen, the floating buttons step aside (see their CSS)
@@ -153,6 +155,20 @@ export default function GlassStory() {
             onUpdate: (self) => scene?.setTarget(warp(self.progress), self.getVelocity()),
             onRefresh: (self) => scene?.setTarget(warp(self.progress)),
         });
+        // A resize (or turning a phone) changes the story's length in pixels: keep the visitor
+        // at the same point of the story rather than at the same pixel
+        let kept = null;
+        const onRefreshInit = () => { kept = st?.isActive ? st.progress : null; };
+        const onRefreshed = () => {
+            if (kept == null || !st) return;
+            const y = st.start + kept * (st.end - st.start);
+            kept = null;
+            const lenis = window.__lenis;
+            if (lenis) lenis.scrollTo(y, { immediate: true, force: true });
+            else window.scrollTo(0, y);
+        };
+        ScrollTrigger.addEventListener('refreshInit', onRefreshInit);
+        ScrollTrigger.addEventListener('refresh', onRefreshed);
         // 3D: one scroll moves one part. Film: the scroll scrubs it freely (slowing at each
         // part), and the dots glide to a part's resting frame.
         const stepper = FILM ? null : createStepper({ st, stops: STOPS, tEnd: T_END });
@@ -229,15 +245,34 @@ export default function GlassStory() {
             el.classList.add(styles.ready);
             if (process.env.NODE_ENV !== 'production') window.__glassScene = scene; // for checking frames while developing
             scene.jump(warp(st.progress));
-            // draw only while some of the story is on screen (the warm-up means no catch-up freeze)
-            // (an edge merely touching the screen counts as "intersecting", so ask for real overlap)
-            io = new IntersectionObserver(([en]) => { seen = en.intersectionRatio > 0; syncActive(); }, { threshold: [0, 0.01] });
-            io.observe(el);
-            // once the intro is over and the page is idle, find the right quality level
-            cancelCalib = whenIntroDone(() => {
-                const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 300));
-                idle(() => { if (!dead) scene.calibrate(); }, { timeout: 2500 });
+            // draw only while some of the story is on screen. Worked out from the scroll position,
+            // like the story itself (the browser's own visibility reports could arrive stale and
+            // leave the story frozen on its first frame)
+            vis = ScrollTrigger.create({
+                trigger: el.parentElement,
+                start: 'top bottom',
+                end: 'bottom top',
+                onToggle: (self) => { seen = self.isActive; syncActive(); },
             });
+            seen = vis.isActive;
+            syncActive();
+            if (FILM) {
+                // the film's frames (megabytes) load only once the visitor heads for the story:
+                // someone who reads the hero and leaves doesn't pay for them on mobile data
+                near = ScrollTrigger.create({
+                    trigger: el.parentElement,
+                    start: 'top 85%',
+                    end: 'bottom top',
+                    onToggle: (self) => { if (self.isActive) scene.calibrate(); },
+                });
+                if (near.isActive) scene.calibrate();
+            } else {
+                // once the intro is over and the page is idle, find the right quality level
+                cancelCalib = whenIntroDone(() => {
+                    const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 300));
+                    idle(() => { if (!dead) scene.calibrate(); }, { timeout: 2500 });
+                });
+            }
         });
 
         const onResize = () => scene?.resize();
@@ -250,10 +285,13 @@ export default function GlassStory() {
             cv.removeEventListener('webglcontextlost', onLost);
             document.documentElement.classList.remove('story-pinned');
             window.removeEventListener('resize', onResize);
-            io?.disconnect();
+            vis?.kill();
+            near?.kill();
             cancelCalib?.();
             el.removeEventListener('click', onDot);
             stepper?.destroy();
+            ScrollTrigger.removeEventListener('refreshInit', onRefreshInit);
+            ScrollTrigger.removeEventListener('refresh', onRefreshed);
             st?.kill();
             exit.scrollTrigger?.kill();
             exit.kill();

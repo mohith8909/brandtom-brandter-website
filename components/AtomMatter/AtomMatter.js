@@ -1,15 +1,26 @@
 'use client';
 import { useRef } from 'react';
+import Link from 'next/link';
 import styles from './AtomMatter.module.css';
 import SplitReveal from '../Motion/SplitReveal';
 import { gsap, useGSAP, prefersReducedMotion } from '../Motion/gsap';
+import { BRIEF_HREF } from '../site';
 
 /*
  * Who we are: Brandtom (Brand + Atom) -> Brandter (Brand + Matter).
  * 19 hexagons start scattered like particles of an idea; as you scroll they
  * lock together into a solid honeycomb. The two name definitions trade focus
- * as it happens. Mission and vision follow underneath.
+ * as it happens. Mission and vision follow underneath, then the plain facts and a way to
+ * start a project.
  */
+
+// Only facts the site states elsewhere (offices, DPIIT recognition, services, reply time)
+const FACTS = [
+    { big: 'Chennai & Kochi', small: 'Offices in Tamil Nadu and Kerala' },
+    { big: 'DPIIT', small: 'Recognised startup under Startup India' },
+    { big: 'Under one roof', small: 'Strategy, creative, production and digital' },
+    { big: '1 working day', small: 'To reply when you send us a brief' },
+];
 
 // Honeycomb of radius 2 (1 + 6 + 12 cells), pointy-top axial coordinates
 const CELLS = [];
@@ -59,8 +70,9 @@ export default function AtomMatter() {
                     duration: 1, ease: 'power2.inOut',
                 }, seeded(i, 5) * 0.35);
             });
-            tl.fromTo(atomText, { opacity: 1 }, { opacity: 0.28, duration: 0.6 }, 0.45)
-                .fromTo(matterText, { opacity: 0.28 }, { opacity: 1, duration: 0.6 }, 0.55)
+            // the side out of focus stays readable
+            tl.fromTo(atomText, { opacity: 1 }, { opacity: 0.5, duration: 0.6 }, 0.45)
+                .fromTo(matterText, { opacity: 0.5 }, { opacity: 1, duration: 0.6 }, 0.55)
                 .fromTo(q(`.${styles.stateAtom}`), { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.3 }, 0.6)
                 .fromTo(q(`.${styles.stateMatter}`), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.3 }, 0.75);
             return tl;
@@ -74,6 +86,10 @@ export default function AtomMatter() {
             build({ trigger: stage, start: 'top 85%', end: 'bottom 35%', scrub: 0.6, invalidateOnRefresh: true });
         });
 
+        gsap.from(q(`.${styles.fact}, .${styles.cta}`), {
+            y: 40, autoAlpha: 0, duration: 1, stagger: 0.08, ease: 'expo.out',
+            scrollTrigger: { trigger: q(`.${styles.close}`)[0], start: 'top 88%', once: true },
+        });
         gsap.from(q(`.${styles.mv}`), {
             y: 60, autoAlpha: 0, duration: 1.1, stagger: 0.12, ease: 'expo.out',
             scrollTrigger: { trigger: q(`.${styles.mvRow}`)[0], start: 'top 85%', once: true },
@@ -94,8 +110,8 @@ export default function AtomMatter() {
                         <span className={styles.formula}>Brand + Atom</span>
                         <h3 className={styles.name}>Brandtom</h3>
                         <p className={styles.text}>
-                            Every idea starts with a spark as tiny as an atom, and that is the level our
-                            thinking starts at when we build a campaign.
+                            Every idea starts small, as small as an atom. That is where our thinking starts:
+                            the one insight a campaign is built on.
                         </p>
                     </div>
 
@@ -123,8 +139,8 @@ export default function AtomMatter() {
                         <span className={styles.formula}>Brand + Matter</span>
                         <h3 className={styles.name}>Brandter</h3>
                         <p className={styles.text}>
-                            A campaign is complete when the idea reaches its fullest form. That final form is
-                            matter, and we make sure it gets there.
+                            An idea is finished when it takes its full form: campaigns, films and designs people
+                            can see, share and remember. That form is matter, and we make sure it gets there.
                         </p>
                     </div>
                 </div>
@@ -134,18 +150,35 @@ export default function AtomMatter() {
                 <article className={styles.mv}>
                     <span className={styles.mvLabel}>Our mission</span>
                     <p className={styles.mvText}>
-                        To turn ideas into impactful realities: guiding brands from the first spark of
-                        inspiration to a final expression that connects, engages and endures, with end-to-end
-                        strategy that merges creativity with precision.
+                        To take brands from their first idea to work people remember, with strategy and
+                        creative under one roof.
                     </p>
                 </article>
                 <article className={styles.mv}>
                     <span className={styles.mvLabel}>Our vision</span>
                     <p className={styles.mvText}>
-                        A new era of brand evolution, where ideas are limitless, creativity is strategic and
-                        every expression leaves a lasting mark on culture.
+                        Brands whose creativity is always strategic, and whose every expression leaves a
+                        lasting mark.
                     </p>
                 </article>
+            </div>
+
+            <div className={styles.close}>
+                <ul className={styles.facts} aria-label="Brandtom & Brandter at a glance">
+                    {FACTS.map((f) => (
+                        <li key={f.big} className={styles.fact}>
+                            <span className={styles.factBig}>{f.big}</span>
+                            <span className={styles.factSmall}>{f.small}</span>
+                        </li>
+                    ))}
+                </ul>
+                <div className={styles.cta}>
+                    <p className={styles.ctaText}>Want to see how we’d build yours?</p>
+                    <Link href={BRIEF_HREF} className={styles.ctaBtn}>
+                        <span className="roll"><span>Start a project</span><span aria-hidden="true">Start a project</span></span>
+                        <span aria-hidden="true">→</span>
+                    </Link>
+                </div>
             </div>
         </section>
     );

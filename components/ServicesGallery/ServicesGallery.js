@@ -79,7 +79,8 @@ export default function ServicesGallery({ services }) {
             <section ref={root} className={styles.gallery} data-chapter="Services">
             <div className={styles.track}>
                 <div className={styles.intro}>
-                    <span className={styles.introLabel}>What we do</span>
+                    <h2 className="sr-only">What we do</h2>
+                    <span className={styles.introLabel} aria-hidden="true">What we do</span>
                     <p className={styles.introText}>Eight disciplines. One idea carried all the way to impact.</p>
                     <span className={styles.introHint}>Scroll →</span>
                 </div>

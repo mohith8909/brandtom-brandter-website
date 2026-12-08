@@ -5,8 +5,8 @@ import BriefBuilder from '@/components/Contact/BriefBuilder';
 import ContactInfo from '@/components/Contact/ContactInfo';
 import ContactMap from '@/components/Contact/ContactMap';
 
-const TITLE = "Contact Us | Brandtom & Brandter";
-const DESCRIPTION = "Get in touch with Brandtom & Brandter in Chennai and Kochi. Send us a project brief in a minute, or email, call or WhatsApp us to start your brand's next chapter.";
+const TITLE = "Contact Us in Chennai & Kochi | Brandtom & Brandter";
+const DESCRIPTION = "Send Brandtom & Brandter a project brief in a minute, or email, call or WhatsApp our Chennai and Kochi teams. We reply within a working day.";
 
 export const metadata = {
     title: TITLE,

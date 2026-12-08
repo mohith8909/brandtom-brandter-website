@@ -149,7 +149,7 @@
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 16px;
-    padding: 40px 6vw 140px;
+    padding: 40px 6vw 0;
 }
 
 .mv {
@@ -178,6 +178,118 @@
     line-height: 1.45;
 }
 
+/* Plain facts and a way in */
+.close {
+    padding: 16px 6vw 140px;
+}
+
+.facts {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    border-top: 1px solid rgba(10, 10, 15, 0.12);
+    border-bottom: 1px solid rgba(10, 10, 15, 0.12);
+}
+
+.fact {
+    padding: 28px 24px 28px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.fact + .fact {
+    padding-left: 24px;
+    border-left: 1px solid rgba(10, 10, 15, 0.12);
+}
+
+.factBig {
+    font-family: var(--font-primary);
+    font-weight: 700;
+    font-size: clamp(1.25rem, 1.8vw, 1.7rem);
+    letter-spacing: -0.035em;
+    line-height: 1.1;
+}
+
+.factSmall {
+    font-family: var(--font-primary);
+    font-size: 0.92rem;
+    line-height: 1.45;
+    color: rgba(10, 10, 15, 0.68);
+}
+
+.cta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding-top: 40px;
+}
+
+.ctaText {
+    font-family: var(--font-primary);
+    font-weight: 600;
+    font-size: clamp(1.4rem, 2.6vw, 2.3rem);
+    letter-spacing: -0.04em;
+    line-height: 1.1;
+}
+
+.ctaBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    padding: 18px 30px;
+    border-radius: 100px;
+    background: var(--c-ink);
+    color: var(--color-white);
+    font-family: var(--font-primary);
+    font-weight: 700;
+    font-size: 1rem;
+    transition: background-color 0.3s ease;
+}
+
+.ctaBtn:hover {
+    background: var(--c-plum);
+}
+
+.ctaBtn:focus-visible {
+    outline: 2px solid var(--c-magenta);
+    outline-offset: 3px;
+}
+
+@media (max-width: 900px) {
+    .close {
+        padding: 8px 22px 100px;
+    }
+
+    .facts {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .fact,
+    .fact + .fact {
+        padding: 22px 16px 22px 0;
+        border-left: 0;
+    }
+
+    .fact:nth-child(even) {
+        padding-left: 16px;
+        border-left: 1px solid rgba(10, 10, 15, 0.12);
+    }
+
+    .fact:nth-child(n + 3) {
+        border-top: 1px solid rgba(10, 10, 15, 0.12);
+    }
+
+    .cta {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}
+
 @media (max-width: 900px) {
     .pinArea {
         padding: 100px 22px 40px;
@@ -200,7 +312,7 @@
 
     .mvRow {
         grid-template-columns: 1fr;
-        padding: 20px 22px 100px;
+        padding: 20px 22px 0;
     }
 }
 
