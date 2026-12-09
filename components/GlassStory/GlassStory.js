@@ -237,13 +237,17 @@ export default function GlassStory() {
         (FILM ? import('./filmPlayer') : import('./scene')).then((mod) => {
             if (dead) return;
             try {
-                scene = FILM ? mod.createFilmPlayer(canvas.current, { onFrame }) : mod.createScene(canvas.current, { onFrame });
+                // the film draws on GSAP's ticker, right after the smooth scroll moves the page
+                scene = FILM ? mod.createFilmPlayer(canvas.current, { onFrame, ticker: gsap.ticker }) : mod.createScene(canvas.current, { onFrame });
             } catch {
                 fallBack();
                 return;
             }
             el.classList.add(styles.ready);
-            if (process.env.NODE_ENV !== 'production') window.__glassScene = scene; // for checking frames while developing
+            // for checking frames while developing (or on a build, with localStorage storyDebug = 1)
+            let debug = process.env.NODE_ENV !== 'production';
+            try { debug ||= localStorage.getItem('storyDebug') === '1'; } catch {}
+            if (debug) window.__glassScene = scene;
             scene.jump(warp(st.progress));
             // draw only while some of the story is on screen. Worked out from the scroll position,
             // like the story itself (the browser's own visibility reports could arrive stale and
@@ -253,12 +257,21 @@ export default function GlassStory() {
                 start: 'top bottom',
                 end: 'bottom top',
                 onToggle: (self) => { seen = self.isActive; syncActive(); },
+                // where the story's top edge is on screen (the film fades it into the section above)
+                onUpdate: (self) => scene?.setEdge?.(st.start - self.scroll()),
+                onRefresh: (self) => scene?.setEdge?.(st.start - self.scroll()),
             });
+            scene.setEdge?.(st.start - vis.scroll());
             seen = vis.isActive;
             syncActive();
             if (FILM) {
-                // the film's frames (megabytes) load only once the visitor heads for the story:
-                // someone who reads the hero and leaves doesn't pay for them on mobile data
+                // the film's frames load once the intro is over and the page is idle, so they are
+                // in by the time the visitor reaches the story (the live host is slow to answer
+                // each request); at the latest they start when the visitor heads for the story
+                cancelCalib = whenIntroDone(() => {
+                    const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 300));
+                    idle(() => { if (!dead) scene.calibrate(); }, { timeout: 2500 });
+                });
                 near = ScrollTrigger.create({
                     trigger: el.parentElement,
                     start: 'top 85%',
@@ -308,7 +321,7 @@ export default function GlassStory() {
         <div className={styles.pinWrap}>
             <section ref={root} className={styles.story} id="story" data-chapter="Our Story" aria-labelledby="glass-story-h">
                 <h2 id="glass-story-h" className={styles.srOnly}>How one idea becomes a brand</h2>
-                <canvas ref={canvas} className={styles.canvas} aria-hidden="true" />
+                <canvas ref={canvas} className={`${styles.canvas} ${FILM ? styles.filmCanvas : ''}`} aria-hidden="true" />
                 {FILM && <span className={styles.scrim} aria-hidden="true" />}
                 <span className={`${styles.letterbox} ${styles.lbTop}`} aria-hidden="true" />
                 <span className={`${styles.letterbox} ${styles.lbBottom}`} aria-hidden="true" />

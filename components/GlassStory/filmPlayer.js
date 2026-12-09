@@ -4,23 +4,34 @@
  * at their pace and in any browser. It takes the same calls as the 3D scene (scene.js),
  * so GlassStory can use either.
  *
- * Loading: nothing until the visitor scrolls towards the story (GlassStory calls calibrate).
- * Then the opening seconds, then every 16th frame, so the whole story works within a moment,
- * and the frames in between fill in after. Phones load every second frame (and blend between
- * them); with data saver on, only a sparse set loads.
+ * Loading: once the intro is over and the page is idle (GlassStory calls calibrate). The
+ * frames come in 17 packs (scripts/pack-film.mjs), not 720 files: on the live host each
+ * request waits about half a second for its first byte, so one file per frame took over a
+ * minute and visitors scrolled through gaps. A pack is read as it streams, each frame used
+ * as soon as its bytes are in. First the opening, then every 16th frame, so the whole story
+ * works within a moment, then finer passes (the part on screen first). Phones stop at every
+ * second frame (and blend between them); with data saver on, only a sparse set loads.
  *
  * Smoothness: the playhead sits between two frames most of the time, so both are drawn, the
- * later one faded in by how far along it is. Slow scrolling glides instead of stepping.
+ * later one faded in by how far along it is. Slow scrolling glides instead of stepping. The
+ * canvas is drawn only when the picture changes, in the same tick as the smooth scroll (the
+ * caller passes GSAP's ticker), and the slow camera drift is a CSS animation the compositor
+ * runs, so a resting frame costs nothing.
  *
- * Memory: frames are kept as their small compressed files. Only the frames around the
- * playhead (plus a sparse set across the film, for fast scrubbing) are decoded at a time,
- * so a phone never holds hundreds of full-size pictures.
+ * Memory: frames are kept as their small compressed files. Only a short run of frames round
+ * the playhead, mostly ahead of it in the direction of travel, is decoded at full size, plus
+ * a dense set across the film at half size for fast scrubbing (blended, the softness doesn't
+ * show while moving). That keeps a desktop near 200 MB and a phone near 120 MB.
  */
+
+import { FILM_PACKS } from './filmPacks';
 
 const FRAMES = 720;           // 0.0 s to 35.95 s at 20 frames a second
 const FPS = 20;
+const FW = 1280, FH = 720;   // the film's frame size
 const SRC = (i) => `/assets/story/film/${String(i).padStart(3, '0')}.webp`;
-const PARALLEL = 6;
+const PACK_SRC = (f) => `/assets/story/film/packs/${f}`;
+const PARALLEL = 3;          // packs loading at once
 
 // The opening: the spark falls out of the dark and lights up. It plays once by itself as
 // the story arrives, so the first thing a visitor sees is the lit crystal, not a black frame.
@@ -57,22 +68,31 @@ const filmTime = (T) => {
 };
 const easeOut = (x) => 1 - Math.pow(1 - x, 3);
 
-export function createFilmPlayer(canvas, { onFrame } = {}) {
+export function createFilmPlayer(canvas, { onFrame, ticker } = {}) {
     const ctx = canvas.getContext('2d', { alpha: false });
     const saveData = !!navigator.connection?.saveData;
     const coarse = window.matchMedia?.('(pointer: coarse)').matches;
-    // decoded frames kept ready: a sparse set across the film, plus a window round the playhead
-    const KEY = coarse ? 32 : 16;
-    const WIN = coarse ? 24 : 32;
     // phones get every second frame (blending covers the gaps): half the download and memory
-    const PASSES = saveData ? [16] : coarse ? [16, 8, 4, 2] : [16, 8, 4, 2, 1];
-    const INTRO_STEP = saveData ? 8 : coarse ? 2 : 1;
+    const PASSES = saveData ? [0, 16] : coarse ? [0, 16, 8, 4, 2] : [0, 16, 8, 4, 2, 1];
+    // decoded at full size: frames this far ahead of the playhead (in the direction it is
+    // moving) and behind it, and round the frame it is heading for
+    const AHEAD = coarse ? 28 : 20, BEHIND = coarse ? 8 : 6, NEAR_AIM = 4;
+    // decoded at half size across the whole film, so a fast scrub always has close frames
+    let keyStep = coarse ? 16 : 8;
+    const HALF = { resizeWidth: 640, resizeHeight: 360, resizeQuality: 'medium' };
+    // how quickly the film catches up with the scroll (the page's own smooth scroll already
+    // eases the wheel, so this only rounds off the steps)
+    const FOLLOW = 15;
 
     const blobs = new Array(FRAMES).fill(null);  // compressed files
     const bmps = new Array(FRAMES).fill(null);   // decoded, ready to draw
+    const full = new Uint8Array(FRAMES);         // 1 when bmps[i] is the full-size picture
 
-    let T = 0, target = 0, last = performance.now(), raf = 0, active = false, dead = false;
-    let W = 1, H = 1, tall = false;
+    let T = 0, target = 0, last = performance.now(), running = false, active = false, dead = false;
+    let W = 1, H = 1, tall = false, dir = 1;
+    // how far the story's top edge is below the top of the screen, in CSS pixels (GlassStory
+    // reports it as the page scrolls, so drawing never has to ask the browser for layout)
+    let edge = 0;
     // the opening: -1 not started, then the time it started; done once it has played (or skipped)
     let introAt = -1, introDone = false, activeSince = 0, introProg = 0;
 
@@ -84,65 +104,123 @@ export function createFilmPlayer(canvas, { onFrame } = {}) {
 
     // ---------- loading ----------
     let started = false;
-    const queue = [];
+    const packs = FILM_PACKS.filter((pk) => PASSES.includes(pk.step));
+    const rank = (pk) => PASSES.indexOf(pk.step);
+    const loose = [];          // frames to fetch one by one (only if a pack fails)
     const start = () => {
         if (started) return;
         started = true;
-        const seen = new Set();
-        const add = (i) => { if (!seen.has(i)) { seen.add(i); queue.push(i); } };
-        for (let i = 0; i <= INTRO_END; i += INTRO_STEP) add(i);
-        for (const step of PASSES) for (let i = 0; i < FRAMES; i += step) add(i);
-        add(FRAMES - 1); // the last part's resting frame
         for (let n = 0; n < PARALLEL; n++) next();
     };
     const next = () => {
-        if (dead || !queue.length) return;
-        // frames near the playhead jump the queue, so a visitor scrubbing early sees detail first
-        const want = introDone ? aim() : shown;
-        let pick = 0;
-        if (queue.length > 1) {
-            let best = Infinity;
-            for (let k = 0; k < Math.min(queue.length, 40); k++) {
-                const d = Math.abs(queue[k] - want) + k * 0.5;
-                if (d < best) { best = d; pick = k; }
-            }
+        if (dead) return;
+        if (packs.length) {
+            // the coarsest pass left first; within it, the pack nearest the playhead
+            const want = introDone ? aim() : shown;
+            let pick = 0, best = Infinity;
+            packs.forEach((pk, k) => {
+                const mid = (pk.frames[0] + pk.frames[pk.frames.length - 1]) / 2;
+                const score = rank(pk) * 1e4 + Math.abs(mid - want);
+                if (score < best) { best = score; pick = k; }
+            });
+            const pk = packs.splice(pick, 1)[0];
+            loadPack(pk)
+                .catch(() => { for (const i of pk.frames) if (!blobs[i]) loose.push(i); })
+                .finally(next);
+        } else if (loose.length) {
+            const i = loose.shift();
+            fetch(SRC(i))
+                .then((r) => (r.ok ? r.blob() : null))
+                .then((b) => { if (!dead && b) { blobs[i] = b; ensure(); } })
+                .catch(() => {})
+                .finally(next);
         }
-        const i = queue.splice(pick, 1)[0];
-        fetch(SRC(i))
-            .then((r) => (r.ok ? r.blob() : null))
-            .then((b) => { if (!dead && b) { blobs[i] = b; ensure(); } })
-            .catch(() => {})
-            .finally(next);
+    };
+    // reads a pack as it arrives and hands over each frame as soon as all its bytes are in
+    const loadPack = async (pk) => {
+        const r = await fetch(PACK_SRC(pk.file));
+        if (!r.ok) throw new Error(`pack ${r.status}`);
+        const total = pk.sizes.reduce((a, b) => a + b, 0);
+        let k = 0, off = 0;
+        const take = (buf, got) => {
+            let n = 0;
+            while (k < pk.frames.length && off + pk.sizes[k] <= got) {
+                if (!blobs[pk.frames[k]]) blobs[pk.frames[k]] = new Blob([buf.subarray(off, off + pk.sizes[k])], { type: 'image/webp' });
+                off += pk.sizes[k]; k++; n++;
+            }
+            if (n && !dead) ensure();
+        };
+        const reader = r.body?.getReader?.();
+        if (!reader) {
+            const buf = new Uint8Array(await r.arrayBuffer());
+            if (buf.length !== total) throw new Error('pack size');
+            take(buf, buf.length);
+            return;
+        }
+        const buf = new Uint8Array(total);
+        let got = 0;
+        for (;;) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            if (dead) { reader.cancel(); return; }
+            if (got + value.length > total) throw new Error('pack size');
+            buf.set(value, got);
+            got += value.length;
+            take(buf, got);
+        }
+        if (got !== total) throw new Error('pack cut short');
     };
 
     // ---------- decoding: keep the frames that may be needed next, let the rest go ----------
     let busy = 0;
-    const decoding = new Set();
-    const wanted = (i, a, b) => i % KEY === 0 || Math.abs(i - a) <= WIN || Math.abs(i - b) <= WIN;
+    const decoding = new Map();   // frame -> level being decoded
+    const isKey = (i) => i % keyStep === 0 || i === FRAMES - 1;
+    // 2: wanted at full size, 1: at half size, 0: not wanted
+    const level = (i, a, b) => {
+        const d = (i - a) * dir;
+        if ((d >= -BEHIND && d <= AHEAD) || Math.abs(i - b) <= NEAR_AIM) return 2;
+        return isKey(i) ? 1 : 0;
+    };
     const ensure = () => {
         if (dead) return;
-        const a = shown, b = introDone ? aim() : Math.min(INTRO_END, shown + WIN);
+        const a = shown, b = introDone ? aim() : Math.min(INTRO_END, shown + AHEAD);
         for (let i = 0; i < FRAMES; i++) {
-            if (bmps[i] && !wanted(i, a, b)) { bmps[i].close(); bmps[i] = null; }
+            if (bmps[i] && !decoding.has(i) && level(i, a, b) === 0) { bmps[i].close(); bmps[i] = null; full[i] = 0; }
         }
         while (busy < 3) {
-            let best = -1, bd = Infinity;
+            let best = -1, bd = Infinity, bl = 0;
             for (let i = 0; i < FRAMES; i++) {
-                if (!blobs[i] || bmps[i] || decoding.has(i) || !wanted(i, a, b)) continue;
-                // the window round the playhead first (nearest first), the sparse set after
-                const d = Math.min(Math.abs(i - a), Math.abs(i - b));
-                const score = d <= WIN ? d : 1000 + d;
-                if (score < bd) { bd = score; best = i; }
+                if (!blobs[i] || decoding.has(i)) continue;
+                const l = level(i, a, b);
+                if (!l) continue;
+                const have = bmps[i] ? (full[i] ? 2 : 1) : 0;
+                if (have === l) continue;
+                let score;
+                if (l === 2) {
+                    // ahead of the playhead first, nearest first; then round where it is heading
+                    const d = (i - a) * dir;
+                    score = Math.min(d >= 0 ? d : -2 * d, Math.abs(i - b) + 4);
+                    if (have) score += 40; // a half-size picture already covers it
+                } else {
+                    // a missing key frame matters more than shrinking one held at full size
+                    score = (have ? 5000 : 1000) + Math.abs(i - a);
+                }
+                if (score < bd) { bd = score; best = i; bl = l; }
             }
             if (best < 0) break;
-            const i = best;
+            const i = best, l = bl;
             busy++;
-            decoding.add(i);
-            createImageBitmap(blobs[i])
+            decoding.set(i, l);
+            (l === 2 ? createImageBitmap(blobs[i]) : createImageBitmap(blobs[i], HALF))
                 .then((bm) => {
                     if (dead) { bm.close(); return; }
+                    // a browser that ignores the resize gives full pictures: space the keys wider
+                    if (l === 1 && bm.width > 700 && keyStep < (coarse ? 32 : 16)) keyStep *= 2;
+                    bmps[i]?.close();
                     bmps[i] = bm;
-                    if (!raf) draw(performance.now()); // a frame arrived while nothing is moving
+                    full[i] = l === 2 ? 1 : 0;
+                    dirty = true;
+                    wake();
                 })
                 .catch(() => {})
                 .finally(() => { busy--; decoding.delete(i); ensure(); });
@@ -150,12 +228,13 @@ export function createFilmPlayer(canvas, { onFrame } = {}) {
     };
 
     // ---------- drawing ----------
-    // the ready frames either side of a position (the sparse set guarantees some close by)
+    // the ready frames either side of a position (the key frames guarantee some close by)
     const below = (p) => { for (let i = Math.floor(p); i >= 0; i--) if (bmps[i]) return i; return -1; };
     const above = (p) => { for (let i = Math.ceil(p); i < FRAMES; i++) if (bmps[i]) return i; return -1; };
-    let drawnIdx = -1, drawMs = 0;
-    const draw = (now) => {
-        const t0 = performance.now();
+    let drawnIdx = -1, drawMs = 0, draws = 0;
+    // what is on the canvas now, so an unchanged picture is never drawn again
+    let dirty = true, pa = -1, pb = -1, pm = -1, pk = -1;
+    const draw = () => {
         const p = Math.max(0, Math.min(FRAMES - 1, shownTime() * FPS));
         const f = Math.round(p);
         if (f !== shown) { shown = f; ensure(); }
@@ -165,30 +244,30 @@ export function createFilmPlayer(canvas, { onFrame } = {}) {
         if (a < 0) return;
         // how far the playhead is from frame a towards frame b
         const mix = b > a ? (p - a) / (b - a) : 0;
-        const img = bmps[a];
+        // while the story slides up into view, its top edge melts into the section above
+        // (gone by the time the story fills the screen)
+        const k = Math.max(0, Math.min(1, edge / (H * 0.5)));
+        if (!dirty && a === pa && b === pb && Math.abs(mix - pm) < 0.002 && Math.abs(k - pk) < 0.002) return;
+        const t0 = performance.now();
+        dirty = false; pa = a; pb = b; pm = mix; pk = k;
         drawnIdx = a + mix * (b - a);
         const cw = canvas.width, ch = canvas.height;
         ctx.fillStyle = '#0a0a0f';
         ctx.fillRect(0, 0, cw, ch);
+        // placed by the film's own size, so half-size key frames land exactly on full ones
         let s, cx, cy;
         if (tall) {
             // portrait: the film fills the upper part of the screen (the captions sit below)
             // and fades into the page colour; a full-height crop would cut away most of each shot
-            s = Math.max(cw / img.width, (ch * 0.56) / img.height);
+            s = Math.max(cw / FW, (ch * 0.56) / FH);
             cx = cw / 2; cy = ch * 0.34;
         } else {
-            s = Math.max(cw / img.width, ch / img.height); // cover
+            s = Math.max(cw / FW, ch / FH); // cover
             cx = cw / 2; cy = ch / 2;
         }
-        // a slow drift, as if the camera were still running: a gentle push in and out and a
-        // slight float, so a resting frame never looks like a still. Too slow to notice as motion.
-        const t = now / 1000;
-        s *= 1.03 + 0.015 * Math.sin((t * 2 * Math.PI) / 17);
-        cx += Math.sin((t * 2 * Math.PI) / 23) * cw * 0.006;
-        cy += Math.sin((t * 2 * Math.PI) / 19) * ch * 0.004;
-        const w = img.width * s, h = img.height * s;
+        const w = FW * s, h = FH * s;
         const x = cx - w / 2, y = cy - h / 2;
-        ctx.drawImage(img, x, y, w, h);
+        ctx.drawImage(bmps[a], x, y, w, h);
         if (mix > 0.004) {
             ctx.globalAlpha = mix;
             ctx.drawImage(bmps[b], x, y, w, h);
@@ -199,10 +278,6 @@ export function createFilmPlayer(canvas, { onFrame } = {}) {
         ctx.fillStyle = '#0a0a0f';
         ctx.fillRect(0, 0, cw, ch);
         ctx.globalCompositeOperation = 'source-over';
-        // while the story slides up into view, its top edge melts into the section above
-        // (gone by the time the story fills the screen)
-        const top = canvas.getBoundingClientRect().top;
-        const k = Math.max(0, Math.min(1, top / (H * 0.5)));
         if (k > 0.01) {
             const g = ctx.createLinearGradient(0, 0, 0, ch * 0.35);
             g.addColorStop(0, `rgba(10,10,15,${k})`);
@@ -217,6 +292,7 @@ export function createFilmPlayer(canvas, { onFrame } = {}) {
             ctx.fillStyle = g;
             ctx.fillRect(0, y + h * 0.7, cw, ch - (y + h * 0.7));
         }
+        draws++;
         drawMs = performance.now() - t0;
     };
 
@@ -226,10 +302,15 @@ export function createFilmPlayer(canvas, { onFrame } = {}) {
         tall = W / H < 1;
         // the frames are 1280 wide: drawing much sharper than that only costs memory
         const pr = Math.min(window.devicePixelRatio || 1, 1.5);
-        canvas.width = Math.round(W * pr);
-        canvas.height = Math.round(H * pr);
+        const cw = Math.round(W * pr), ch = Math.round(H * pr);
+        // setting a canvas's size wipes it, so only when it really changed (phones fire resize
+        // events as the address bar slides, with the story's own size unchanged)
+        if (cw === canvas.width && ch === canvas.height) return;
+        canvas.width = cw;
+        canvas.height = ch;
         ctx.imageSmoothingQuality = 'high';
-        draw(performance.now());
+        dirty = true;
+        draw();
     };
 
     // ---------- the opening ----------
@@ -240,53 +321,78 @@ export function createFilmPlayer(canvas, { onFrame } = {}) {
         if (target > 0.95) { introDone = true; ensure(); return; }
         let ready = 0;
         for (let i = 0; i <= INTRO_END; i++) if (bmps[i] || blobs[i]) ready++;
-        const enough = ready >= Math.floor(INTRO_END / INTRO_STEP) - 3 || now - activeSince > 2500;
-        if (enough && canvas.getBoundingClientRect().top < H * 0.4) introAt = now;
+        const enough = ready >= INTRO_END - 3 || now - activeSince > 2500;
+        if (enough && edge < H * 0.4) introAt = now;
     };
 
     // ---------- loop ----------
-    const frame = (now) => {
-        raf = 0;
-        if (!active || dead) return;
+    // runs while something moves: the playhead catching up, the opening, a frame arriving.
+    // On GSAP's ticker it runs right after the smooth scroll moves the page, in the same frame.
+    const tick = () => {
+        if (!active || dead) { stop(); return; }
+        const now = performance.now();
         const dt = Math.min(0.05, (now - last) / 1000);
         last = now;
-        T += (target - T) * (1 - Math.exp(-dt * 9));
+        const was = T;
+        T += (target - T) * (1 - Math.exp(-dt * FOLLOW));
         if (Math.abs(target - T) < 1e-4) T = target;
         introCheck(now);
-        if (!introDone && introAt >= 0) {
+        const intro = !introDone && introAt >= 0;
+        if (intro) {
             // a visitor scrolling on before the opening ends doesn't wait for it: it hurries
             introProg = Math.min(1, introProg + dt / (target > 0.95 ? 0.45 : INTRO_SECS));
             if (introProg >= 1) { introDone = true; ensure(); }
         }
-        draw(now);   // every frame while on screen: the drift keeps moving
-        onFrame?.(T);
-        raf = requestAnimationFrame(frame);
+        draw();
+        if (T !== was || intro) onFrame?.(T);
+        // at rest, once the opening has played: stop until something changes (while the
+        // opening waits for its frames it keeps checking, at no drawing cost)
+        if (T === target && !dirty && introDone) stop();
     };
-    const wake = () => {
-        if (raf || !active) return;
+    const raf = () => { if (running) { tick(); if (running) rafId = requestAnimationFrame(raf); } };
+    let rafId = 0;
+    function stop() {
+        if (!running) return;
+        running = false;
+        if (ticker) ticker.remove(tick); else cancelAnimationFrame(rafId);
+    }
+    function wake() {
+        if (running || !active || dead) return;
+        running = true;
         last = performance.now();
-        raf = requestAnimationFrame(frame);
-    };
+        if (ticker) ticker.add(tick); else rafId = requestAnimationFrame(raf);
+    }
 
     const ro = new ResizeObserver(resize);
     ro.observe(canvas);
     resize();
 
     return {
-        setTarget: (t) => { target = Math.max(0, Math.min(12, t)); wake(); },
+        setTarget: (t) => {
+            const nt = Math.max(0, Math.min(12, t));
+            // which way the visitor is going: the frames ahead get decoded first
+            if (Math.abs(nt - target) > 1e-3) {
+                const d = nt > target ? 1 : -1;
+                if (d !== dir) { dir = d; ensure(); }
+            }
+            target = nt;
+            wake();
+        },
+        setEdge: (px) => { edge = Math.max(0, px); wake(); },
         jump: (t) => {
             target = T = t;
             if (t > 0.95) introDone = true;
-            draw(performance.now());
+            dirty = true;
+            draw();
             onFrame?.(T);
             ensure();
         },
         setActive: (on) => {
             if (on && !active) activeSince = performance.now();
             active = on;
-            if (on) wake();
+            if (on) { dirty = true; wake(); } else stop();
         },
-        // called once the visitor heads for the story: start loading the frames
+        // called once the intro is over and the page is idle: start loading the frames
         calibrate: start,
         resize,
         debug: {
@@ -295,11 +401,15 @@ export function createFilmPlayer(canvas, { onFrame } = {}) {
             frame: () => shown,
             drawn: () => drawnIdx,
             drawMs: () => drawMs,
+            draws: () => draws,
+            spread: () => pb - pa,     // frames apart of the two pictures blended now (1 = neighbours)
+            full: () => full.reduce((a, b) => a + b, 0),
+            running: () => running,
             intro: () => (introDone ? 'done' : introAt < 0 ? 'waiting' : 'playing'),
         },
         dispose: () => {
             dead = true;
-            cancelAnimationFrame(raf);
+            stop();
             ro.disconnect();
             bmps.forEach((b) => b?.close());
             bmps.fill(null);

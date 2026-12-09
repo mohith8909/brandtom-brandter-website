@@ -25,6 +25,24 @@
     opacity: 1;
 }
 
+/* The film's slow camera drift: a gentle push in and out and a slight float, so a resting
+   frame never looks like a still. As a CSS animation the compositor runs it, so the canvas
+   isn't redrawn for it. (scale and translate are separate from the transform GSAP sets as
+   the story leaves; 1.015 covers the float at the edges.) */
+.filmCanvas {
+    animation: filmPush 8.5s ease-in-out infinite alternate, filmFloat 11.5s ease-in-out infinite alternate;
+}
+
+@keyframes filmPush {
+    from { scale: 1.015; }
+    to { scale: 1.045; }
+}
+
+@keyframes filmFloat {
+    from { translate: -0.6% 0.4%; }
+    to { translate: 0.6% -0.4%; }
+}
+
 /* film only: shade behind the captions, so the small lines stay readable over bright footage */
 .scrim {
     position: absolute;
