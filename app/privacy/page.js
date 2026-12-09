@@ -52,6 +52,10 @@ export default function PrivacyPage() {
                         <strong>Basic technical information</strong> our web host records for every website visit, such as your IP address
                         and browser type, used to keep the site running and secure (for example, to stop spam on the brief form).
                     </li>
+                    <li>
+                        <strong>If we wrote to your company with a page of ideas made for it</strong> (an address starting with /for/):
+                        we count how often that page is opened, so the person who wrote to you knows it was read. We don’t record who opened it.
+                    </li>
                 </ul>
                 <p>We don’t use advertising trackers or analytics cookies on this website.</p>
 

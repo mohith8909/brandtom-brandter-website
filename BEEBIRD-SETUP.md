@@ -1,11 +1,12 @@
-# BeeBird setup (Phase 1)
+# BeeBird setup
 
-BeeBird is the staff-only deal-closing assistant on the Lead Radar. Phase 1 adds:
+BeeBird is the staff-only deal-closing assistant on the Lead Radar.
 
 - **Deal score** (0–100) on every lead, a **Your top deals today** view, and **deal value** and **next step** on every lead and opportunity, with open-pipeline and won totals.
-- **Staff › BeeBird** (`/staff/beebird`): each staff member connects their own Outlook, sends themselves a test email, and tests the AI.
+- **Staff › BeeBird** (`/staff/beebird`): your outreach queue, your own Outlook connection, the AI test, the sending rules with a **Pause all sending** switch, and the **Playbook** BeeBird sells with.
+- **Assign to BeeBird** on any lead: a lead brief, three emails and a page of ideas made for that company (`/for/...`). A staff member edits and approves; the first email goes from their Outlook, follow-ups go on day 3 and 7, and replies are sorted.
 
-Nothing is emailed to a client yet. That starts in Phase 2, and every email will need a staff approval.
+Nothing is ever emailed without a staff approval.
 
 Running cost: ₹0 with the Gemini free tier, the MySQL database that comes with the GoDaddy app, and Microsoft 365, which you already pay for.
 
@@ -42,7 +43,7 @@ The preview and the live site **share this database**, so anything entered while
 ## 4. Free keys
 
 - **Gemini** (BeeBird's AI, free tier): sign in at Google AI Studio (aistudio.google.com) › **Get API key** › create a key. Use a company Google account.
-- **Reoon** (email address checks, used from Phase 2): create a free account at reoon.com and copy its API key.
+- **Reoon** (email address checks, needed before outreach): create a free account at reoon.com and copy its API key.
 
 ## 5. Secrets on GoDaddy
 
@@ -52,7 +53,9 @@ GoDaddy › **My Apps** › Brandtom & Brandter › **Settings** › **Secrets**
 |---|---|---|
 | `GEMINI_API_KEY` | the key from Google AI Studio | yes |
 | `BEEBIRD_SECRET_KEY` | any long random text (40+ characters) | recommended |
-| `REOON_API_KEY` | the key from Reoon | before Phase 2 |
+| `REOON_API_KEY` | the key from Reoon | yes, for outreach |
+| `BEEBIRD_TICK_KEY` | any long random text (16+ characters), for the scheduler in step 8 | recommended |
+| `BEEBIRD_DAILY_CAP` | most emails per mailbox per day, default `25` | optional |
 | `BEEBIRD_AI_DAILY_LIMIT` | e.g. `200` (the default) | optional |
 | `BEEBIRD_AI` | `claude` to switch to Claude instead of Gemini | optional |
 | `ANTHROPIC_API_KEY` | only if `BEEBIRD_AI=claude` (paid per use) | optional |
@@ -83,6 +86,28 @@ GoDaddy Apps deploys from GitHub (`mohith8909/brandtom-brandter-website`, branch
 3. **BeeBird's AI** › **Test the AI**. You should get a one-line greeting.
 4. **Where BeeBird saves things** should say **Database**.
 5. On the **Lead Radar**, leads now show a deal score and sort best deals first. Try **Your top deals today**, and give one lead a deal value (e.g. `4.5 L`) and a next step.
+6. **Playbook** (on the BeeBird page): fill in at least *What we sell* and *Work we can point to*, then **Save playbook**. BeeBird uses only what's written here, and never invents prices or clients.
+7. On the Lead Radar, open a lead › **Assign to BeeBird**. In about half a minute you get a brief, three emails and a page of ideas. Check the address, edit anything, open **Preview** on the pitch page, then **Approve and send from my Outlook**.
+
+## 8. Keep BeeBird running between visits (5 minutes, free)
+
+GoDaddy Apps has no scheduled jobs, so BeeBird sends due follow-ups and reads replies whenever a staff member opens the staff pages. To have it run every 15 minutes even when nobody is on the site:
+
+1. Add the secret `BEEBIRD_TICK_KEY` (step 5) and update the preview / publish.
+2. Create a free account at cron-job.org › **Create cronjob**.
+3. URL: `https://brandtomandbrandter.com/api/beebird/tick?key=` followed by your `BEEBIRD_TICK_KEY`. Schedule: every 15 minutes. Save.
+4. The BeeBird page's **Sending** card then shows "A scheduler calls BeeBird every 15 minutes" and the time of the last round.
+
+## How sending works
+
+- Nothing is sent until a staff member approves it, and it goes from **their** Outlook.
+- Monday to Saturday, 10 am to 6 pm India time; at most 25 emails per mailbox a day (`BEEBIRD_DAILY_CAP`).
+- Only to addresses Reoon says exist (catch-all addresses are allowed and marked "risky").
+- Follow-ups on day 3 and day 7 go as replies in the same thread, and stop the moment anyone replies. Out-of-office replies don't count.
+- "Not interested / remove me" replies add the address to the do-not-contact list for good.
+- **Pause all sending** on the BeeBird page stops everything, for everyone, until someone restarts it. Nothing is lost.
+- Every lead keeps a history of who edited, approved and sent what.
+- `BEEBIRD_ANY_HOUR=1` lets BeeBird send outside office hours. For testing only.
 
 ## If something goes wrong
 
@@ -93,5 +118,8 @@ GoDaddy Apps deploys from GitHub (`mohith8909/brandtom-brandter-website`, branch
 | "Needs reconnecting" | Click **Connect again**. Microsoft asks for this after a password change, or if the account went unused for 90 days |
 | "Gemini's free quota is used up" | Wait until tomorrow, or set `BEEBIRD_AI=claude` with an `ANTHROPIC_API_KEY` |
 | "File only" under storage | The hosted database isn't attached, or can't be reached. The card shows the database error, if any |
+| "Fill in the playbook first" on a lead | Fill in *What we sell* and *Work we can point to* on the BeeBird page |
+| A lead stuck on "Waiting for office hours / daily limit" | That's the rules working: it sends on its own at the next chance |
+| A lead in "Needs attention" | The message says why (e.g. Outlook needs reconnecting). Fix it, then approve again |
 
 Server messages from BeeBird start with `[beebird]` in GoDaddy › My Apps › Brandtom & Brandter › **Logs** (or Runtime Logs).

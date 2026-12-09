@@ -8,6 +8,8 @@ import { touchStaff, storageInfo } from '@/lib/staff/pipeline';
 import { providers, lookupState } from '@/lib/staff/contacts';
 import StaffChat from '@/components/Staff/StaffChat';
 import { SIGNALS } from '@/lib/news/leads';
+import { allLeads as beeLeads } from '@/lib/beebird/store';
+import { summary as beeSummary, maybeTick } from '@/lib/beebird/outreach';
 import styles from '@/components/Staff/Staff.module.css';
 
 export const dynamic = 'force-dynamic';
@@ -20,10 +22,14 @@ export default async function LeadRadar() {
     if (!user) redirect('/staff');
 
     await touchStaff(user).catch((err) => console.error('[staff] saving staff member failed:', err?.message || err));
-    const [{ leads, pipeline, contacts }, storage] = await Promise.all([
+    // BeeBird's round (sends what's due, reads replies) runs every few minutes while staff use the site
+    maybeTick();
+    const [{ leads, pipeline, contacts }, storage, bee] = await Promise.all([
         getRadar({ queue: true }).catch((err) => { console.error('[staff] radar failed:', err?.message || err); return { leads: [], pipeline: { states: {}, notes: {}, staff: [] }, contacts: {} }; }),
         storageInfo().catch(() => ({ kind: 'unknown', note: '' })),
+        beeLeads().catch(() => []),
     ]);
+    const beebird = Object.fromEntries(bee.map((r) => [r.key, beeSummary(r)]));
     const meRow = pipeline.staff.find((p) => p.email === user.email.toLowerCase());
     const me = { email: user.email.toLowerCase(), name: user.name, digest: meRow ? meRow.digest : true };
     const signals = Object.fromEntries(Object.entries(SIGNALS).map(([k, v]) => [k, v.label]));
@@ -43,7 +49,7 @@ export default async function LeadRadar() {
                             </p>
                         </div>
                     </div>
-                    <Radar leads={leads} signals={signals} pipeline={pipeline} contacts={contacts} providers={providers()} lookup={lookupState()} me={me} storage={storage} />
+                    <Radar leads={leads} signals={signals} pipeline={pipeline} contacts={contacts} providers={providers()} lookup={lookupState()} me={me} storage={storage} beebird={beebird} />
                     <StaffChat me={me} leads={leads.map((l) => ({ key: l.key, company: l.company }))} />
                 </div>
             </section>

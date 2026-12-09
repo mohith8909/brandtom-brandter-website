@@ -1684,3 +1684,230 @@
     display: grid;
     gap: 6px;
 }
+
+/* ---------- BeeBird on a lead (Phase 2) ---------- */
+
+.beeTag {
+    padding: 3px 10px;
+    border-radius: 100px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    background: #fff4c2;
+    color: #6b5200;
+}
+.beeTag[data-stage='review'] { background: #ffe08a; color: #4d3a00; }
+.beeTag[data-stage='error'] { background: #ffe1de; color: #a3170c; }
+.beeTag[data-stage='reply-interested'] { background: #e3f6d5; color: #2f6b12; }
+.beeTag[data-stage='reply-opt_out'], .beeTag[data-stage='stopped'] { background: #eceef1; color: #5b616d; }
+
+.bbPanel {
+    margin-top: 14px;
+    padding: 16px 18px;
+    border-radius: 16px;
+    background: #fffbeb;
+    border: 1px solid #f3e3a6;
+    display: grid;
+    gap: 12px;
+    font-size: 0.93rem;
+}
+.bbPanel p { margin: 0; }
+
+.bbPanelHead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.bbStage {
+    padding: 3px 10px;
+    border-radius: 100px;
+    background: #fff;
+    border: 1px solid #e7d58f;
+    font-size: 0.78rem;
+    font-weight: 700;
+}
+.bbStage[data-stage='review'] { background: #ffe08a; border-color: #ffe08a; }
+.bbStage[data-stage='replied'] { background: #e3f6d5; border-color: #e3f6d5; color: #2f6b12; }
+.bbStage[data-stage='error'] { background: #ffe1de; border-color: #ffe1de; color: #a3170c; }
+
+.bbViews { font-size: 0.82rem; color: #2f6b12; font-weight: 600; }
+
+.bbWait {
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: #fff;
+    color: #6b5200;
+    font-size: 0.88rem;
+}
+
+.bbNote { display: block; font-size: 0.84rem; color: #6b7180; }
+
+.bbReply {
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: #fff;
+    border-left: 4px solid #8a8f99;
+    display: grid;
+    gap: 8px;
+}
+.bbReply[data-kind='interested'] { border-left-color: #4caf1f; }
+.bbReply[data-kind='question'] { border-left-color: var(--c-blue); }
+.bbReply[data-kind='opt_out'] { border-left-color: var(--c-coral); }
+.bbReply blockquote {
+    margin: 0;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: #f6f6f8;
+    white-space: pre-wrap;
+    font-size: 0.88rem;
+    color: #3d424c;
+}
+
+.bbBrief summary,
+.bbBlock > summary,
+.bbLog summary {
+    cursor: pointer;
+    font-weight: 700;
+}
+.bbBlock > summary h4 { display: inline; }
+.bbBlock > summary a { margin-left: 10px; font-weight: 600; font-size: 0.85rem; }
+
+.bbBrief dl {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 6px 14px;
+    margin: 10px 0 0;
+}
+.bbBrief dt { font-weight: 700; color: #3d424c; }
+.bbBrief dd { margin: 0; }
+.bbBrief ul { margin: 0; padding-left: 1.1em; }
+@media (max-width: 640px) {
+    .bbBrief dl { grid-template-columns: 1fr; }
+    .bbBrief dd { margin-bottom: 6px; }
+}
+
+.bbBlock {
+    display: grid;
+    gap: 8px;
+}
+.bbBlock h4 {
+    margin: 0;
+    font-size: 0.95rem;
+}
+
+.bbCheck {
+    padding: 2px 8px;
+    border-radius: 100px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    background: #eceef1;
+    color: #3d424c;
+}
+.bbCheck[data-verdict='ok'] { background: #e3f6d5; color: #2f6b12; }
+.bbCheck[data-verdict='risky'] { background: #fff1d6; color: #8a5200; }
+.bbCheck[data-verdict='bad'] { background: #ffe1de; color: #a3170c; }
+
+.bbContactRow {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+.bbContactRow select,
+.bbContactRow input {
+    min-height: 38px;
+    padding: 0 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(10, 10, 15, 0.18);
+    background: #fff;
+    font: inherit;
+    font-size: 0.88rem;
+    max-width: 100%;
+}
+
+.bbEmail {
+    padding: 12px;
+    border-radius: 12px;
+    background: #fff;
+    display: grid;
+    gap: 8px;
+}
+.bbEmail[data-status='sent'] { opacity: 0.85; }
+.bbEmail[data-status='skipped'] { opacity: 0.55; }
+.bbEmailHead { font-size: 0.85rem; color: #5b616d; }
+
+.bbField {
+    display: grid;
+    gap: 4px;
+}
+.bbField > span {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #5b616d;
+}
+.bbField > span:empty { display: none; }
+.bbField input,
+.bbField textarea {
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(10, 10, 15, 0.16);
+    background: #fff;
+    font: inherit;
+    font-size: 0.92rem;
+    line-height: 1.5;
+    resize: vertical;
+}
+.bbField input:disabled,
+.bbField textarea:disabled { background: #f6f6f8; color: #3d424c; }
+.bbField small { font-size: 0.8rem; color: #6b7180; }
+
+.bbIdea {
+    display: grid;
+    gap: 6px;
+    padding-left: 10px;
+    border-left: 3px solid #f3e3a6;
+}
+
+.bbLog ul {
+    margin: 8px 0 0;
+    padding-left: 1.1em;
+    font-size: 0.84rem;
+    color: #5b616d;
+    display: grid;
+    gap: 3px;
+}
+
+/* the BeeBird page: queue and playbook */
+.bbQueue h3 {
+    margin: 6px 0 8px;
+    font-size: 0.95rem;
+}
+.bbQueue h3 span {
+    margin-left: 6px;
+    padding: 1px 8px;
+    border-radius: 100px;
+    background: #eceef1;
+    font-size: 0.78rem;
+}
+.bbQueue ul {
+    margin: 0 0 10px;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 6px;
+}
+.bbQueue li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    align-items: baseline;
+}
+.bbQueue li a { font-weight: 700; color: var(--c-ink); }
+
+.bbPlaybook {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 16px;
+}

@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { STATUSES, statusLabel, isOpen, NOTE_MAX, NEXT_STEP_MAX } from '@/lib/staff/statuses';
 import { dealScore, dealScoreText, dealBand, parseRupees, rupees } from '@/lib/beebird/score';
+import BeeBirdPanel from './BeeBirdPanel';
 import styles from './Staff.module.css';
 
 /*
@@ -353,7 +354,15 @@ function whyText(lead, signals) {
     return `Score ${lead.score}: ${bits.join(' · ')}. Fresher news counts for more.`;
 }
 
-export default function Radar({ leads, signals, pipeline, contacts: savedContacts, providers, lookup: savedLookup, me, storage }) {
+// the BeeBird chip on a lead's title line
+const BEE_CHIP = { researching: 'BeeBird writing', review: 'BeeBird: approve', approved: 'BeeBird: sending', running: 'BeeBird: following up', finished: 'BeeBird: no reply', stopped: 'BeeBird stopped', error: 'BeeBird: check' };
+const beeChip = (b) => {
+    if (!b) return null;
+    if (b.reply) return b.reply.kind === 'interested' ? 'Replied: interested' : b.reply.kind === 'opt_out' ? 'Replied: no' : 'Replied';
+    return BEE_CHIP[b.stage] || null;
+};
+
+export default function Radar({ leads, signals, pipeline, contacts: savedContacts, providers, lookup: savedLookup, me, storage, beebird: savedBee }) {
     const [level, setLevel] = useState('all');
     const [type, setType] = useState('');
     const [south, setSouth] = useState(false);
@@ -370,6 +379,8 @@ export default function Radar({ leads, signals, pipeline, contacts: savedContact
     const [states, setStates] = useState(pipeline.states);
     const [notes, setNotes] = useState(pipeline.notes);
     const [contacts, setContacts] = useState(savedContacts || {});
+    const [bee, setBee] = useState(savedBee || {});
+    const onBee = useMemo(() => (key, sum) => setBee((b) => { const n = { ...b }; if (sum) n[key] = sum; else delete n[key]; return n; }), []);
     const [lookup, setLookup] = useState(savedLookup || { queued: [], current: null, failed: {}, paused: false });
     const [region, setRegion] = useState('');
     const [city, setCity] = useState('');
@@ -637,6 +648,7 @@ export default function Radar({ leads, signals, pipeline, contacts: savedContact
                                         {st !== 'new' && <span className={styles.statusTag} data-status={st}>{statusLabel(st)}</span>}
                                         {s?.owner && <span className={styles.ownerTag}>{nameOf(s.owner)}</span>}
                                         {s?.value ? <span className={styles.valueTag}>{rupees(s.value, { short: true })}</span> : null}
+                                        {beeChip(bee[l.key]) && <span className={styles.beeTag} data-stage={bee[l.key].reply ? `reply-${bee[l.key].reply.kind}` : bee[l.key].stage}>{beeChip(bee[l.key])}</span>}
                                         {s?.followUp && isOpen(st) && <span className={`${styles.due} ${due ? styles.dueNow : ''}`}>{followUpText(s.followUp)}</span>}
                                         <span className={styles.when}>{l.quiet ? `no news lately · ${ago(l.latest)}` : ago(l.latest)}</span>
                                         <span className={styles.chev} aria-hidden="true" />
@@ -677,6 +689,7 @@ export default function Radar({ leads, signals, pipeline, contacts: savedContact
                                                 )}
                                             </>
                                         )}
+                                        <BeeBirdPanel lead={l} summary={bee[l.key]} me={me} onSummary={onBee} />
                                         <Work lead={l} state={s} notes={notes[l.key] || []} staff={pipeline.staff} me={me} onState={onState} onNote={onNote} />
                                         <Contacts lead={l} record={contacts[l.key]} providers={providers} onRecord={onRecord} lookup={lookup} />
                                     </div>

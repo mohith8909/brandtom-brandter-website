@@ -3,8 +3,9 @@ import { useState } from 'react';
 import styles from './Staff.module.css';
 
 /*
- * BeeBird setup (staff only): connect your own Outlook, check the AI answers, and see
- * what else BeeBird needs on the server. Each card says plainly what's ready.
+ * BeeBird (staff only): your outreach queue, connecting your own Outlook, the AI, the
+ * sending rules and pause switch, and the playbook BeeBird sells with. Each card says
+ * plainly what's ready.
  */
 
 const RETURNED = {
@@ -125,12 +126,149 @@ function AICard({ ai: initial }) {
     );
 }
 
-export default function BeeBirdSetup({ me, outlook, outlookSetup, ai, storage, returned, reoon }) {
+/* ---------- the queue: what needs someone ---------- */
+
+const GROUPS = [
+    { id: 'reply', label: 'Replies to answer', test: (r) => r.reply && !r.reply.handled },
+    { id: 'review', label: 'Waiting for approval', test: (r) => r.stage === 'review' },
+    { id: 'error', label: 'Needs attention', test: (r) => r.stage === 'error' },
+    { id: 'live', label: 'Sending and following up', test: (r) => ['approved', 'running'].includes(r.stage) },
+    { id: 'done', label: 'Done, no reply', test: (r) => r.stage === 'finished' },
+];
+const REPLY = { interested: 'interested', question: 'has a question', not_now: 'not now', opt_out: 'don’t contact again', reply: 'replied' };
+
+function QueueCard({ queue, me }) {
+    const [all, setAll] = useState(false);
+    const list = all ? queue : queue.filter((r) => r.owner === me.email);
+    const groups = GROUPS.map((g) => ({ ...g, rows: list.filter(g.test) })).filter((g) => g.rows.length);
+    return (
+        <article className={`${styles.bbCard} ${styles.bbWide}`}>
+            <header className={styles.bbCardHead}>
+                <h2>{all ? 'Everyone’s outreach' : 'Your outreach'}</h2>
+                <button type="button" className={styles.linkBtn} onClick={() => setAll((a) => !a)}>{all ? 'Show only mine' : 'Show everyone’s'}</button>
+            </header>
+            {!groups.length ? (
+                <p className={styles.muted}>
+                    Nothing here yet. Open a lead on the <a href="/staff/radar">Lead Radar</a> and click <b>Assign to BeeBird</b>: it writes a brief,
+                    three emails and a page of ideas for that company for you to check and approve.
+                </p>
+            ) : groups.map((g) => (
+                <div key={g.id} className={styles.bbQueue}>
+                    <h3>{g.label} <span>{g.rows.length}</span></h3>
+                    <ul>
+                        {g.rows.map((r) => (
+                            <li key={r.key}>
+                                <a href={`/staff/radar?q=${encodeURIComponent(r.company)}`}>{r.company}</a>
+                                <span className={styles.muted}>
+                                    {all && r.ownerName ? `${r.ownerName} · ` : ''}
+                                    {r.reply ? `${REPLY[r.reply.kind] || 'replied'} · ${fmtTime(r.reply.at)}`
+                                        : r.stage === 'running' || r.stage === 'approved' ? `${r.sent} of 3 sent${r.waiting ? ` · waiting: ${r.waiting}` : ''}`
+                                            : r.stage === 'error' ? r.error : `updated ${fmtTime(r.updatedAt)}`}
+                                    {r.views > 0 ? ` · page opened ${r.views}×` : ''}
+                                </span>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+            ))}
+        </article>
+    );
+}
+
+/* ---------- the playbook ---------- */
+
+function PlaybookCard({ playbook: initial, fields }) {
+    const [values, setValues] = useState(initial);
+    const [saved, setSaved] = useState(initial);
+    const [busy, setBusy] = useState(false);
+    const [msg, setMsg] = useState(null);
+    const dirty = fields.some((f) => (values[f.id] || '') !== (saved[f.id] || ''));
+    const ready = Boolean(saved.services?.trim() && saved.proof?.trim());
+    const save = async () => {
+        setBusy(true); setMsg(null);
+        try {
+            const data = await post('/api/staff/beebird/playbook', { playbook: values });
+            setSaved(data.playbook); setValues(data.playbook);
+            setMsg({ ok: true, text: 'Saved. BeeBird uses this for every new brief and email.' });
+        } catch (e) { setMsg({ ok: false, text: e.message }); }
+        setBusy(false);
+    };
+    return (
+        <article id="playbook" className={`${styles.bbCard} ${styles.bbWide}`}>
+            <header className={styles.bbCardHead}>
+                <h2>Playbook: what BeeBird sells with</h2>
+                <State ok={ready}>{ready ? 'Filled in' : 'Fill this in first'}</State>
+            </header>
+            <p>
+                BeeBird only uses what’s here: it never invents prices, clients or results. Shared by everyone; the better this is,
+                the better every email. {saved.updatedAt ? `Last saved by ${saved.updatedBy}, ${fmtTime(saved.updatedAt)}.` : ''}
+            </p>
+            <div className={styles.bbPlaybook}>
+                {fields.map((f) => (
+                    <label key={f.id} className={styles.bbField}>
+                        <span>{f.label}</span>
+                        <textarea rows={f.rows} maxLength={f.max} value={values[f.id] || ''} placeholder={`For example:\n${f.example}`}
+                            onChange={(e) => setValues((v) => ({ ...v, [f.id]: e.target.value }))} />
+                        <small>{f.hint}</small>
+                    </label>
+                ))}
+            </div>
+            <div className={styles.bbActions}>
+                <button type="button" className={styles.bbBtn} onClick={save} disabled={busy || !dirty}>{busy ? 'Saving…' : dirty ? 'Save playbook' : 'Saved'}</button>
+            </div>
+            {msg && <p className={msg.ok ? styles.bbMsg : styles.workErr} role="status">{msg.text}</p>}
+        </article>
+    );
+}
+
+/* ---------- sending: rules, pause, the scheduler ---------- */
+
+function SendingCard({ paused: initial, cap, tick }) {
+    const [paused, setPaused] = useState(initial);
+    const [busy, setBusy] = useState(false);
+    const [msg, setMsg] = useState(null);
+    const toggle = async () => {
+        const next = !paused;
+        if (next && !window.confirm('Pause all BeeBird sending, for everyone? Nothing is lost; emails wait until you restart.')) return;
+        setBusy(true); setMsg(null);
+        try { const d = await post('/api/staff/beebird/playbook', { paused: next }); setPaused(d.paused); } catch (e) { setMsg({ ok: false, text: e.message }); }
+        setBusy(false);
+    };
+    return (
+        <article className={styles.bbCard}>
+            <header className={styles.bbCardHead}>
+                <h2>Sending</h2>
+                <State ok={!paused}>{paused ? 'Paused' : 'On'}</State>
+            </header>
+            <ul className={styles.bbList}>
+                <li>Only after a staff member approves, from their own Outlook.</li>
+                <li>Monday to Saturday, 10 am to 6 pm India time.</li>
+                <li>At most {cap} emails per mailbox a day.</li>
+                <li>Only to checked addresses, never to anyone who said no.</li>
+                <li>Follow-ups stop the moment anyone replies.</li>
+            </ul>
+            <p className={styles.muted}>
+                {tick.keySet ? 'A scheduler calls BeeBird every 15 minutes.' : 'BeeBird checks for due emails and replies while staff use the site.'}
+                {tick.lastAt ? ` Last round ${fmtTime(tick.lastAt)}.` : ''}
+            </p>
+            <div className={styles.bbActions}>
+                <button type="button" className={paused ? styles.bbBtn : styles.bbBtnGhost} onClick={toggle} disabled={busy}>
+                    {busy ? 'Saving…' : paused ? 'Restart sending' : 'Pause all sending'}
+                </button>
+            </div>
+            {msg && <p className={styles.workErr} role="alert">{msg.text}</p>}
+        </article>
+    );
+}
+
+export default function BeeBirdSetup({ me, outlook, outlookSetup, ai, storage, returned, reoon, queue = [], playbook, playbookFields = [], paused = false, cap = 25, tick = {} }) {
     const database = /database/i.test(storage?.kind || '');
     return (
         <div className={styles.bbGrid}>
+            <QueueCard queue={queue} me={me} />
             <OutlookCard me={me} outlook={outlook} setup={outlookSetup} returned={returned} />
             <AICard ai={ai} />
+            <SendingCard paused={paused} cap={cap} tick={tick} />
 
             <article className={styles.bbCard}>
                 <header className={styles.bbCardHead}>
@@ -138,7 +276,7 @@ export default function BeeBirdSetup({ me, outlook, outlookSetup, ai, storage, r
                     <State ok={database}>{database ? 'Database' : 'File only'}</State>
                 </header>
                 <p>
-                    Leads, deal values, mailbox connections and (soon) emails are saved in the {storage?.kind || 'unknown store'}.
+                    Leads, deal values, mailbox connections and BeeBird’s outreach are saved in the {storage?.kind || 'unknown store'}.
                     {!database && ' A file on the server can be wiped when the site is updated on GoDaddy, so check the hosted database (Settings › Hosted Database on GoDaddy) before using BeeBird for real.'}
                 </p>
                 {storage?.note && <p className={styles.workErr}>{storage.note}</p>}
@@ -155,17 +293,20 @@ export default function BeeBirdSetup({ me, outlook, outlookSetup, ai, storage, r
                 </p>
             </article>
 
+            {playbook && <PlaybookCard playbook={playbook} fields={playbookFields} />}
+
             <article className={`${styles.bbCard} ${styles.bbWide}`}>
                 <header className={styles.bbCardHead}>
                     <h2>On the Lead Radar now</h2>
                     <State ok>Live</State>
                 </header>
                 <ul className={styles.bbList}>
-                    <li><b>Deal score</b> (0–100) on every lead: timing of the news, whether we can reach a decision-maker, company fit, and momentum.</li>
-                    <li><b>Your top deals today</b>: the ten best open leads that are yours or nobody’s.</li>
-                    <li><b>Deal value</b> and <b>next step</b> on every lead, with an “open pipeline” and “won” total at the top.</li>
+                    <li><b>Deal score</b> (0–100) on every lead, <b>your top deals today</b>, and a <b>deal value</b> and <b>next step</b> on every lead.</li>
+                    <li><b>Assign to BeeBird</b> on any lead: a lead brief (why now, who decides, what to pitch, questions for the call), three emails and a page of ideas made for that company.</li>
+                    <li>You edit and <b>approve</b>; the first email goes from your Outlook, follow-ups on day 3 and 7 in the same thread, and everything stops when they reply.</li>
+                    <li><b>Replies</b> are sorted (interested, not now, don’t contact again) and the lead moves on the radar. You hear when they open their page.</li>
                 </ul>
-                <p className={styles.muted}>Coming next: Assign to BeeBird, lead briefs, drafts for approval, follow-ups, meetings and proposals.</p>
+                <p className={styles.muted}>Coming next: meeting times from your calendar, answers to common objections, and pre-call briefs.</p>
             </article>
         </div>
     );
