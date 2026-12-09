@@ -5,26 +5,39 @@ import styles from './GlassStory.module.css';
 import ThoughtStory from '../ThoughtStory/ThoughtStory';
 import { createStepper } from './stepper';
 import { gsap, ScrollTrigger, prefersReducedMotion, whenIntroDone } from '../Motion/gsap';
+import { SERVICES, serviceHref } from '../site';
 
 /*
- * "Glass Mind": the logo story in 3D glass, scrubbed by scroll (scene.js draws it).
+ * The homepage story, scrubbed by scroll. Now drawn as flat motion graphics (morphScene.js):
+ * one hexagon that keeps changing shape, from a spark to the logo. The earlier live 3D glass
+ * version (scene.js) takes the same calls.
  * Captions run on a paused GSAP timeline that follows the scene's eased story time, so
  * words and glass always move together. Visitors without WebGL2, or with reduced motion,
  * get the lighter SVG version (ThoughtStory).
  */
 
-// Which version of the story plays: the filmed one (a scroll-driven film, filmPlayer.js)
-// or the live 3D glass (scene.js). Both take the same calls and share the captions below.
-const FILM = true;
+// Which version of the story plays: 'morph' (flat motion graphics, morphScene.js) or '3d'
+// (live 3D glass, scene.js). Both take the same calls and share the captions below.
+const MODE = 'morph';
+const THREE = MODE === '3d';
+const MORPH = MODE === 'morph';
+
+// Craft's six panels and the cell in the middle are the real services, linked to their cards on
+// the Services page (in the panels' order: phone, billboard, film, chat, video, poster, middle)
+const CRAFT = [
+    ['digital-marketing', 'Digital'], ['creative-campaigns', 'Campaigns'], ['content-production', 'Films'],
+    ['content-copywriting', 'Content'], ['influencer-marketing', 'Influencers'], ['graphic-design', 'Design'],
+    ['brand-strategy', 'Strategy'],
+].map(([slug, short], k) => ({ slug, short, k, name: SERVICES.find((x) => x.slug === slug)?.name || short }));
 
 const T_END = 12;
 const STEPS = [
-    { at: 0, n: '01', name: 'The Spark', line: 'Every idea starts with a SPARK.', sub: 'Bring us yours, however small it looks.', pos: 'mid' },
-    { at: 1.45, n: '02', name: 'Ideas', line: 'We test it a hundred ways.', sub: 'Research, workshops and every what-if worth asking.', pos: 'high' },
-    { at: 3.6, n: '03', name: 'Strategy', line: 'Then find the one that wins.', sub: 'One clear position. One audience. One big idea.', pos: 'low' },
-    { at: 5.3, n: '04', name: 'Craft', line: 'And make it impossible to ignore.', sub: 'Films, design, content and campaigns that stop the scroll.', pos: 'mid', out: 6.85 },
-    { at: 7.75, n: '05', name: 'Recall', line: 'Until it lives in people’s minds.', sub: 'Seen once. Remembered everywhere.', pos: 'high' },
-    { at: 10.2, n: '06', name: 'Impact', line: 'From thoughts to impact.', sub: 'Recall, reach and real growth. Your SPARK could be next.', pos: 'mid', cta: true, type: true },
+    { at: 0, n: '01', name: 'Spark', line: 'Every brand starts with one idea.', sub: 'Bring us yours, however small it looks.', pos: 'mid' },
+    { at: 1.45, n: '02', name: 'Ideas', line: 'We look at it from every side.', sub: 'Research, workshops and every what-if worth asking.', pos: 'mid' },
+    { at: 3.6, n: '03', name: 'Strategy', line: 'Then pick the one that wins.', sub: 'One clear position. One audience. One big idea.', pos: 'mid' },
+    { at: 5.3, n: '04', name: 'Craft', line: 'And make it in every form.', sub: 'Each panel is a service we run end to end. Pick one to see it.', pos: 'mid' },
+    { at: 7.75, n: '05', name: 'Recall', line: 'Until people remember it.', sub: 'Seen once. Remembered everywhere.', pos: 'mid' },
+    { at: 10.2, n: '06', name: 'Impact', line: 'From thoughts to impact.', sub: 'Recall, reach and real growth. Your idea could be next.', pos: 'mid', cta: true, type: true },
 ];
 // the resting frame of each part: its caption fully in and its scene settled
 const STOPS = [0.95, 2.9, 4.75, 6.45, 9.4, 11.0];
@@ -57,9 +70,9 @@ export default function GlassStory() {
     const skipRef = useRef(null);
 
     useEffect(() => {
-        if (prefersReducedMotion() || (!FILM && !hasWebGL2())) { setLite(true); return; } // (the film needs no 3D support)
+        if (prefersReducedMotion() || (THREE && !hasWebGL2())) { setLite(true); return; } // (only the 3D version needs WebGL)
         const el = root.current;
-        let scene = null, dead = false, st = null, vis = null, near = null, cancelCalib = null;
+        let scene = null, dead = false, st = null, vis = null, cancelCalib = null;
         // draw only while the story is on screen and its canvas hasn't faded out below
         let seen = false, gone = false;
         const syncActive = () => scene?.setActive(seen && !gone);
@@ -93,26 +106,27 @@ export default function GlassStory() {
             }
         });
         // widescreen bars slide in for the dive and the head build
-        // (the 3D version's own effects: the film has its cuts and light built in)
         const bars = q(`.${styles.letterbox}`);
         gsap.set(bars, { scaleY: 0 });
-        if (!FILM) {
+        if (THREE) {
             tl.to(bars, { scaleY: 1, duration: 0.55, ease: 'power2.inOut' }, 6.8);
             tl.to(bars, { scaleY: 0, duration: 0.6, ease: 'power2.inOut' }, 9.85);
         }
         // a flash of light as the camera passes through the work screen, covering the cut to the head
         const flash = q(`.${styles.flash}`);
         gsap.set(flash, { autoAlpha: 0 });
-        if (!FILM) {
+        if (THREE) {
             tl.to(flash, { autoAlpha: 0.9, duration: 0.12, ease: 'power2.in' }, 7.45);
             tl.to(flash, { autoAlpha: 0, duration: 0.4, ease: 'power2.out' }, 7.6);
         }
         // 2. the last frame settles into the page's ink, so the next section follows without a seam
         const endFade = q(`.${styles.endFade}`);
         gsap.set(endFade, { autoAlpha: 0 });
-        tl.to(endFade, { autoAlpha: 1, duration: 0.7, ease: 'none' }, 11.2);
+        if (!MORPH) tl.to(endFade, { autoAlpha: 1, duration: 0.7, ease: 'none' }, 11.2);
+        // (motion graphics: ink floods back over the page colour at the end, so the words turn light)
+        if (MORPH) tl.fromTo(el, { color: '#0A0A0F', '--story-bg': '#F4F1EC' }, { color: '#F4F1EC', '--story-bg': '#0A0A0F', duration: 0.4, ease: 'none' }, 11.4);
         // 3. the progress bar steps back (but stays usable) while the widescreen bars are in
-        if (!FILM) {
+        if (THREE) {
             tl.to(q(`.${styles.bar}`), { opacity: 0.4, duration: 0.3 }, 6.75);
             tl.to(q(`.${styles.bar}`), { opacity: 1, duration: 0.3 }, 10.1);
         }
@@ -134,10 +148,40 @@ export default function GlassStory() {
             lit = i;
             dots.forEach((d, k) => { d.classList.toggle(styles.dotOn, k <= i); d.toggleAttribute('aria-current', k === i); });
         };
+        // the service links follow Craft's panels (written only when something changed)
+        const panelsEl = q(`.${styles.panels}`)[0];
+        const panelLinks = q(`.${styles.panel}`);
+        let lastShow = -1, lastSize = '';
+        const placePanels = () => {
+            if (!panelsEl || !scene?.panels) return;
+            const { show, items } = scene.panels();
+            const size = `${window.innerWidth}x${window.innerHeight}`;
+            if (Math.abs(show - lastShow) < 0.005 && size === lastSize) return;
+            lastShow = show; lastSize = size;
+            panelsEl.style.visibility = show > 0.02 ? 'visible' : 'hidden';
+            panelsEl.style.opacity = show;
+            panelsEl.classList.toggle(styles.panelsOn, show > 0.6);
+            panelLinks.forEach((a, k) => {
+                const it = items[k];
+                a.style.setProperty('--r', `${it.r}px`);
+                a.style.width = `${it.r * 1.732}px`;
+                a.style.height = `${it.r * 2}px`;
+                a.style.transform = `translate(${it.x - it.r * 0.866}px, ${it.y - it.r}px)`;
+            });
+        };
+        const panelOf = (e) => { const a = e.target.closest?.(`.${styles.panel}`); return a ? Number(a.dataset.k) : -1; };
+        const onPanelOver = (e) => scene?.setHover?.(panelOf(e));
+        const onPanelOut = (e) => { if (!panelsEl.contains(e.relatedTarget)) scene?.setHover?.(-1); };
+        panelsEl?.addEventListener('pointerover', onPanelOver);
+        panelsEl?.addEventListener('pointerout', onPanelOut);
+        panelsEl?.addEventListener('focusin', onPanelOver);
+        panelsEl?.addEventListener('focusout', onPanelOut);
+
         const onFrame = (T) => {
             tl.time(T, false);
+            if (MORPH) placePanels();
             light(T);
-            setCine(!FILM && T > 6.8 && T < 10.1 && !!st?.isActive);
+            setCine(THREE && T > 6.8 && T < 10.1 && !!st?.isActive);
             gsap.set(bar, { scaleX: T / T_END });
         };
 
@@ -146,8 +190,8 @@ export default function GlassStory() {
         st = ScrollTrigger.create({
             trigger: el,
             start: 'top top',
-            // (the film is scrubbed freely, so it gets a longer run of scroll than the 3D story)
-            end: () => `+=${window.innerHeight * (FILM ? 6 : (window.innerWidth < window.innerHeight ? 4.2 : 4.8))}`,
+            // (the motion graphics are scrubbed freely, so they get a longer run of scroll than the 3D story)
+            end: () => `+=${window.innerHeight * (!THREE ? 6 : (window.innerWidth < window.innerHeight ? 4.2 : 4.8))}`,
             pin: true,
             refreshPriority: 1,
             // while the story holds the screen, the floating buttons step aside (see their CSS)
@@ -171,7 +215,7 @@ export default function GlassStory() {
         ScrollTrigger.addEventListener('refresh', onRefreshed);
         // 3D: one scroll moves one part. Film: the scroll scrubs it freely (slowing at each
         // part), and the dots glide to a part's resting frame.
-        const stepper = FILM ? null : createStepper({ st, stops: STOPS, tEnd: T_END });
+        const stepper = THREE ? createStepper({ st, stops: STOPS, tEnd: T_END }) : null;
         const goTo = (i) => {
             if (stepper) { stepper.go(i); return; }
             const y = st.start + (STOPS[i] / T_END) * (st.end - st.start);
@@ -234,11 +278,10 @@ export default function GlassStory() {
         const onLost = (e) => { e.preventDefault(); fallBack(); };
         canvas.current.addEventListener('webglcontextlost', onLost);
 
-        (FILM ? import('./filmPlayer') : import('./scene')).then((mod) => {
+        (MORPH ? import('./morphScene') : import('./scene')).then((mod) => {
             if (dead) return;
             try {
-                // the film draws on GSAP's ticker, right after the smooth scroll moves the page
-                scene = FILM ? mod.createFilmPlayer(canvas.current, { onFrame, ticker: gsap.ticker }) : mod.createScene(canvas.current, { onFrame });
+                scene = MORPH ? mod.createMorphScene(canvas.current, { onFrame }) : mod.createScene(canvas.current, { onFrame });
             } catch {
                 fallBack();
                 return;
@@ -249,6 +292,12 @@ export default function GlassStory() {
             try { debug ||= localStorage.getItem('storyDebug') === '1'; } catch {}
             if (debug) window.__glassScene = scene;
             scene.jump(warp(st.progress));
+            // motion graphics: the words wait until the page colour has flooded in behind them
+            const copy = q(`.${styles.copy}`)[0];
+            const setEdge = (px) => {
+                scene?.setEdge?.(px);
+                if (MORPH && copy) copy.style.opacity = Math.max(0, Math.min(1, (0.5 - px / window.innerHeight) / 0.3));
+            };
             // draw only while some of the story is on screen. Worked out from the scroll position,
             // like the story itself (the browser's own visibility reports could arrive stale and
             // leave the story frozen on its first frame)
@@ -257,29 +306,14 @@ export default function GlassStory() {
                 start: 'top bottom',
                 end: 'bottom top',
                 onToggle: (self) => { seen = self.isActive; syncActive(); },
-                // where the story's top edge is on screen (the film fades it into the section above)
-                onUpdate: (self) => scene?.setEdge?.(st.start - self.scroll()),
-                onRefresh: (self) => scene?.setEdge?.(st.start - self.scroll()),
+                // where the story's top edge is on screen (the page colour floods in as it arrives)
+                onUpdate: (self) => setEdge(st.start - self.scroll()),
+                onRefresh: (self) => setEdge(st.start - self.scroll()),
             });
-            scene.setEdge?.(st.start - vis.scroll());
+            setEdge(st.start - vis.scroll());
             seen = vis.isActive;
             syncActive();
-            if (FILM) {
-                // the film's frames load once the intro is over and the page is idle, so they are
-                // in by the time the visitor reaches the story (the live host is slow to answer
-                // each request); at the latest they start when the visitor heads for the story
-                cancelCalib = whenIntroDone(() => {
-                    const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 300));
-                    idle(() => { if (!dead) scene.calibrate(); }, { timeout: 2500 });
-                });
-                near = ScrollTrigger.create({
-                    trigger: el.parentElement,
-                    start: 'top 85%',
-                    end: 'bottom top',
-                    onToggle: (self) => { if (self.isActive) scene.calibrate(); },
-                });
-                if (near.isActive) scene.calibrate();
-            } else {
+            if (THREE) {
                 // once the intro is over and the page is idle, find the right quality level
                 cancelCalib = whenIntroDone(() => {
                     const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 300));
@@ -299,9 +333,12 @@ export default function GlassStory() {
             document.documentElement.classList.remove('story-pinned');
             window.removeEventListener('resize', onResize);
             vis?.kill();
-            near?.kill();
             cancelCalib?.();
             el.removeEventListener('click', onDot);
+            panelsEl?.removeEventListener('pointerover', onPanelOver);
+            panelsEl?.removeEventListener('pointerout', onPanelOut);
+            panelsEl?.removeEventListener('focusin', onPanelOver);
+            panelsEl?.removeEventListener('focusout', onPanelOut);
             stepper?.destroy();
             ScrollTrigger.removeEventListener('refreshInit', onRefreshInit);
             ScrollTrigger.removeEventListener('refresh', onRefreshed);
@@ -319,10 +356,19 @@ export default function GlassStory() {
 
     return (
         <div className={styles.pinWrap}>
-            <section ref={root} className={styles.story} id="story" data-chapter="Our Story" aria-labelledby="glass-story-h">
+            <section ref={root} className={`${styles.story} ${MORPH ? styles.morph : ''}`} id="story" data-chapter="Our Story" aria-labelledby="glass-story-h">
                 <h2 id="glass-story-h" className={styles.srOnly}>How one idea becomes a brand</h2>
-                <canvas ref={canvas} className={`${styles.canvas} ${FILM ? styles.filmCanvas : ''}`} aria-hidden="true" />
-                {FILM && <span className={styles.scrim} aria-hidden="true" />}
+                <canvas ref={canvas} className={styles.canvas} aria-hidden="true" />
+                {MORPH && (
+                    <nav className={styles.panels} aria-label="Our services">
+                        {CRAFT.map((c) => (
+                            <Link key={c.slug} href={serviceHref(c.slug)} data-k={c.k} aria-label={c.name}
+                                className={`${styles.panel} ${c.k === 6 ? styles.panelCore : ''} ${c.k === 3 ? styles.panelDark : ''}`}>
+                                <span className={styles.panelLabel}>{c.short}</span>
+                            </Link>
+                        ))}
+                    </nav>
+                )}
                 <span className={`${styles.letterbox} ${styles.lbTop}`} aria-hidden="true" />
                 <span className={`${styles.letterbox} ${styles.lbBottom}`} aria-hidden="true" />
                 <span className={styles.flash} aria-hidden="true" />
