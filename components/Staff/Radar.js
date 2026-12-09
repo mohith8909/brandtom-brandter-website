@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { STATUSES, statusLabel, isOpen, NOTE_MAX } from '@/lib/staff/statuses';
+import { STATUSES, statusLabel, isOpen, NOTE_MAX, NEXT_STEP_MAX } from '@/lib/staff/statuses';
+import { dealScore, dealScoreText, dealBand, parseRupees, rupees } from '@/lib/beebird/score';
 import styles from './Staff.module.css';
 
 /*
@@ -211,6 +212,12 @@ export function Work({ lead, state, notes, staff, me, onState, onNote }) {
     const status = state?.status || 'new';
     const owner = state?.owner || '';
     const followUp = state?.followUp || null;
+    const value = state?.value ?? null;
+    const nextStep = state?.nextStep || '';
+    const [valueText, setValueText] = useState(value != null ? rupees(value).slice(1) : '');
+    const [stepText, setStepText] = useState(nextStep);
+    useEffect(() => { setValueText(value != null ? rupees(value).slice(1) : ''); }, [value]);
+    useEffect(() => { setStepText(nextStep); }, [nextStep]);
     const people = useMemo(() => {
         const list = staff.filter((p) => p.email !== me.email);
         if (owner && owner !== me.email && !list.some((p) => p.email === owner)) list.push({ email: owner, name: nameFromEmail(owner) });
@@ -220,7 +227,7 @@ export function Work({ lead, state, notes, staff, me, onState, onNote }) {
     const change = async (patch) => {
         const before = state;
         setErr('');
-        onState(lead.key, { ...(state || {}), status, owner: owner || null, followUp, ...patch, updatedBy: me.name, updatedAt: Date.now() });
+        onState(lead.key, { ...(state || {}), status, owner: owner || null, followUp, value, nextStep: nextStep || null, ...patch, updatedBy: me.name, updatedAt: Date.now() });
         try {
             const { state: saved } = await post('/api/staff/leads', { key: lead.key, company: lead.company, ...patch });
             onState(lead.key, saved);
@@ -238,6 +245,13 @@ export function Work({ lead, state, notes, staff, me, onState, onNote }) {
         setSaving(false);
     };
     const nameOf = (email) => (email === me.email ? 'you' : first(staff.find((p) => p.email === email)?.name || nameFromEmail(email)));
+    const saveValue = () => {
+        const v = parseRupees(valueText);
+        if (Number.isNaN(v)) { setErr('Type the deal value as a number, like 450000, 4.5 L or 1.2 Cr.'); return; }
+        if (v !== value) change({ value: v });
+    };
+    const saveStep = () => { if (stepText.trim() !== nextStep) change({ nextStep: stepText.trim() }); };
+    const onEnter = (fn) => (e) => { if (e.key === 'Enter') { e.preventDefault(); fn(); e.currentTarget.blur(); } };
 
     return (
         <div className={styles.work}>
@@ -271,6 +285,22 @@ export function Work({ lead, state, notes, staff, me, onState, onNote }) {
                     Message
                 </button>
                 {followUp && isOpen(status) && <span className={`${styles.due} ${dayStart(followUp) <= dayStart() ? styles.dueNow : ''}`}>{followUpText(followUp)}</span>}
+            </div>
+            <div className={styles.workRow}>
+                <label className={`${styles.field} ${styles.valueField}`}>
+                    <span>Deal value</span>
+                    <span className={styles.rupeeInput}>
+                        <span aria-hidden="true">₹</span>
+                        <input type="text" inputMode="decimal" value={valueText} placeholder="e.g. 4.5 L"
+                            onChange={(e) => setValueText(e.target.value)} onBlur={saveValue} onKeyDown={onEnter(saveValue)} />
+                    </span>
+                </label>
+                <label className={`${styles.field} ${styles.stepField}`}>
+                    <span>Next step</span>
+                    <input type="text" value={stepText} maxLength={NEXT_STEP_MAX} placeholder="e.g. Send credentials deck to the CMO"
+                        onChange={(e) => setStepText(e.target.value)} onBlur={saveStep} onKeyDown={onEnter(saveStep)} />
+                </label>
+                {isOpen(status) && (owner || status !== 'new') && !nextStep && <span className={`${styles.due} ${styles.dueNow}`}>No next step</span>}
                 {state?.updatedAt && (state.status !== 'new' || state.owner) && (
                     <span className={styles.updated}>
                         {owner ? `${nameOf(owner) === 'you' ? 'Yours' : `${nameOf(owner)}’s`} · ` : ''}updated by {state.updatedBy === me.name ? 'you' : first(state.updatedBy)}, {ago(state.updatedAt)}
@@ -306,7 +336,8 @@ export function Work({ lead, state, notes, staff, me, onState, onNote }) {
 
 const PAGE = 30;
 const SORTS = [
-    { id: 'score', label: 'Strongest first' },
+    { id: 'deal', label: 'Best deals first' },
+    { id: 'score', label: 'Strongest news first' },
     { id: 'newest', label: 'Newest news first' },
     { id: 'followup', label: 'Follow-up date' },
     { id: 'company', label: 'Company A–Z' },
@@ -329,7 +360,8 @@ export default function Radar({ leads, signals, pipeline, contacts: savedContact
     const [pipe, setPipe] = useState('open');
     const [mine, setMine] = useState(false);
     const [q, setQ] = useState('');
-    const [sort, setSort] = useState('score');
+    const [sort, setSort] = useState('deal');
+    const [top10, setTop10] = useState(false);
     const [showQuiet, setShowQuiet] = useState(false);
     const [limit, setLimit] = useState(PAGE);
     const [rows, setRows] = useState(() => new Set());     // leads opened up
@@ -405,6 +437,13 @@ export default function Radar({ leads, signals, pipeline, contacts: savedContact
         : places.cities), [places, region, leads]);
 
     const statusOf = (key) => states[key]?.status || 'new';
+    // BeeBird deal score for every lead, from its news, contacts and where we are with it
+    const deals = useMemo(() => Object.fromEntries(leads.map((l) => [l.key, dealScore(l, contacts[l.key], states[l.key])])), [leads, contacts, states]);
+    // your top 10: open leads that are yours or nobody's, best deals first
+    const topKeys = useMemo(() => new Set(leads
+        .filter((l) => isOpen(states[l.key]?.status || 'new') && (!states[l.key]?.owner || states[l.key].owner === me.email))
+        .sort((a, b) => deals[b.key].score - deals[a.key].score || b.score - a.score)
+        .slice(0, 10).map((l) => l.key)), [leads, states, deals, me.email]);
     const nameOf = (email) => (email === me.email ? 'You' : first(pipeline.staff.find((p) => p.email === email)?.name || nameFromEmail(email)));
 
     const counts = useMemo(() => ({
@@ -413,6 +452,9 @@ export default function Radar({ leads, signals, pipeline, contacts: savedContact
         mine: leads.filter((l) => states[l.key]?.owner === me.email && isOpen(states[l.key]?.status || 'new')).length,
         talks: leads.filter((l) => states[l.key]?.status === 'talks').length,
         due: leads.filter((l) => { const s = states[l.key]; return s?.owner === me.email && s.followUp && isOpen(s.status) && dayStart(s.followUp) <= dayStart(); }).length,
+        // money: open deals with a value, and what's been won
+        pipeline: Object.values(states).filter((s) => s.value && isOpen(s.status)).reduce((a, s) => a + s.value, 0),
+        won: Object.values(states).filter((s) => s.value && s.status === 'won').reduce((a, s) => a + s.value, 0),
     }), [leads, states, me.email]);
 
     // a "watch" lead nobody is working on: weak or old signs, hidden unless asked for
@@ -433,21 +475,23 @@ export default function Radar({ leads, signals, pipeline, contacts: savedContact
                 && (!city || l.cities?.includes(city))
                 && (pipe === 'any' || (pipe === 'open' ? isOpen(st) : st === pipe))
                 && (!mine || states[l.key]?.owner === me.email)
+                && (!top10 || topKeys.has(l.key))
                 && (!needle || l.company.toLowerCase().includes(needle) || l.signals.some((s) => s.title.toLowerCase().includes(needle)));
         });
         // a search finds every company, quiet or not
-        const list = showQuiet || needle ? base : base.filter((l) => !isQuiet(l));
+        const list = showQuiet || needle || top10 ? base : base.filter((l) => !isQuiet(l));
         const fu = (l) => states[l.key]?.followUp || Infinity;
         if (sort === 'newest') list.sort((a, b) => b.latest - a.latest);
         else if (sort === 'company') list.sort((a, b) => a.company.localeCompare(b.company));
         else if (sort === 'followup') list.sort((a, b) => fu(a) - fu(b) || b.score - a.score);
+        else if (sort === 'deal' || top10) list.sort((a, b) => deals[b.key].score - deals[a.key].score || b.score - a.score);
         // 'score': the server's order (strongest, then newest)
         return { shown: list, hiddenQuiet: base.length - list.length };
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [leads, level, type, south, region, city, pipe, mine, q, states, notes, me.email, showQuiet, sort]);
+    }, [leads, level, type, south, region, city, pipe, mine, top10, topKeys, deals, q, states, notes, me.email, showQuiet, sort]);
 
     // a new filter starts from the top of the list
-    useEffect(() => { setLimit(PAGE); }, [level, type, south, region, city, pipe, mine, q, showQuiet, sort]);
+    useEffect(() => { setLimit(PAGE); }, [level, type, south, region, city, pipe, mine, top10, q, showQuiet, sort]);
 
     // which kinds of sign actually appear, for the filter chips
     const presentTypes = useMemo(() => Object.keys(signals).filter((t) => leads.some((l) => l.types.includes(t))), [leads, signals]);
@@ -475,6 +519,12 @@ export default function Radar({ leads, signals, pipeline, contacts: savedContact
                 <button type="button" className={`${styles.stat} ${styles.statBtn} ${mine ? styles.statOn : ''}`} aria-pressed={mine} onClick={() => setMine((m) => !m)}>
                     <b>{counts.mine}</b><span>assigned to you</span>
                 </button>
+                <button type="button" className={`${styles.stat} ${styles.statBtn} ${styles.statTop} ${top10 ? styles.statOn : ''}`} aria-pressed={top10}
+                    title="Open leads that are yours or nobody’s, with the best BeeBird deal scores" onClick={() => { setTop10((t) => !t); setPipe('open'); }}>
+                    <b>{topKeys.size}</b><span>your top {topKeys.size === 1 ? 'deal' : 'deals'} today</span>
+                </button>
+                <div className={styles.stat} title="Total value of open deals that have a value"><b>{rupees(counts.pipeline, { short: true }) || '₹0'}</b><span>open pipeline</span></div>
+                <div className={`${styles.stat} ${counts.won ? styles.statWon : ''}`}><b>{rupees(counts.won, { short: true }) || '₹0'}</b><span>won</span></div>
             </div>
 
             <div className={styles.filters}>
@@ -529,7 +579,8 @@ export default function Radar({ leads, signals, pipeline, contacts: savedContact
 
             <div className={styles.listBar}>
                 <p className={styles.count} aria-live="polite">
-                    {shown.length} {shown.length === 1 ? 'company' : 'companies'}{mine ? ' assigned to you' : ''}
+                    {shown.length} {shown.length === 1 ? 'company' : 'companies'}{mine ? ' assigned to you' : ''}{top10 ? ' in your top 10' : ''}
+                    {top10 && <> · <button type="button" className={styles.linkBtn} onClick={() => setTop10(false)}>show all</button></>}
                     {hiddenQuiet > 0 && <> · <button type="button" className={styles.linkBtn} onClick={() => setShowQuiet(true)}>show {hiddenQuiet} quiet {hiddenQuiet === 1 ? 'lead' : 'leads'}</button></>}
                     {showQuiet && !q.trim() && <> · <button type="button" className={styles.linkBtn} onClick={() => setShowQuiet(false)}>hide quiet leads</button></>}
                 </p>
@@ -564,10 +615,14 @@ export default function Radar({ leads, signals, pipeline, contacts: savedContact
                         const s = states[l.key];
                         const due = s?.followUp && isOpen(st) ? dayStart(s.followUp) <= dayStart() : false;
                         const why = whyText(l, signals);
+                        const deal = deals[l.key];
                         return (
                             <li key={l.key} className={`${styles.lead} ${styles[l.level]} ${opened ? styles.leadOpen : ''} ${st === 'nofit' ? styles.dim : ''} ${st === 'won' ? styles.wonLead : ''}`}>
                                 <h2 className={styles.leadTitle}>
                                     <button type="button" className={styles.leadToggle} aria-expanded={opened} aria-controls={`lead-${l.key}`} onClick={() => openRow(l.key)}>
+                                        <span className={styles.dealScore} data-band={dealBand(deal.score)} title={dealScoreText(deal)}>
+                                            <b>{deal.score}</b><span className="sr-only"> deal score out of 100</span>
+                                        </span>
                                         <span className={styles.level}>{l.level === 'hot' ? 'Hot' : l.level === 'warm' ? 'Warm' : 'Watch'}</span>
                                         <span className={styles.company}>{l.company}</span>
                                         {l.south && <span className={styles.south}>South India</span>}
@@ -581,6 +636,7 @@ export default function Radar({ leads, signals, pipeline, contacts: savedContact
                                         )}
                                         {st !== 'new' && <span className={styles.statusTag} data-status={st}>{statusLabel(st)}</span>}
                                         {s?.owner && <span className={styles.ownerTag}>{nameOf(s.owner)}</span>}
+                                        {s?.value ? <span className={styles.valueTag}>{rupees(s.value, { short: true })}</span> : null}
                                         {s?.followUp && isOpen(st) && <span className={`${styles.due} ${due ? styles.dueNow : ''}`}>{followUpText(s.followUp)}</span>}
                                         <span className={styles.when}>{l.quiet ? `no news lately · ${ago(l.latest)}` : ago(l.latest)}</span>
                                         <span className={styles.chev} aria-hidden="true" />
@@ -588,6 +644,7 @@ export default function Radar({ leads, signals, pipeline, contacts: savedContact
                                 </h2>
                                 {seen.has(l.key) && (
                                     <div id={`lead-${l.key}`} className={styles.leadBody} hidden={!opened}>
+                                        <p className={styles.why}><b className={styles.dealLine}>{dealScoreText(deal)}.</b></p>
                                         {why && <p className={styles.why}>{why}</p>}
                                         {l.types.length > 1 && (
                                             <ul className={styles.signs}>

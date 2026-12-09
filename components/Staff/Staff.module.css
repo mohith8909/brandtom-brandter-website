@@ -1502,3 +1502,183 @@
         letter-spacing: 0.02em;
     }
 }
+
+/* ---------- BeeBird: deal score, value and next step ---------- */
+
+.dealScore {
+    display: inline-grid;
+    place-items: center;
+    min-width: 38px;
+    height: 30px;
+    padding: 0 8px;
+    border-radius: 9px;
+    font-family: var(--font-display);
+    font-size: 0.95rem;
+    letter-spacing: -0.02em;
+    background: #eceef1;
+    color: #5b616d;
+}
+
+.dealScore[data-band='high'] { background: var(--c-ink); color: var(--c-lime); }
+.dealScore[data-band='mid'] { background: #fff1d6; color: #8a5200; }
+
+.dealLine {
+    font-weight: 700;
+    color: #3d424c;
+}
+
+.valueTag {
+    padding: 3px 10px;
+    border-radius: 100px;
+    background: #e3f6d5;
+    color: #2f6b12;
+    font-size: 0.76rem;
+    font-weight: 700;
+}
+
+.rupeeInput {
+    display: inline-flex;
+    align-items: center;
+    min-height: 38px;
+    padding-left: 10px;
+    border-radius: 10px;
+    border: 1.5px solid rgba(10, 10, 15, 0.14);
+    background: #fff;
+    color: #3d424c;
+    font-family: var(--font-primary);
+    font-size: 0.88rem;
+    letter-spacing: 0;
+}
+
+.rupeeInput:focus-within { border-color: var(--c-blue); }
+
+.rupeeInput input {
+    width: 110px;
+    min-height: 35px;
+    padding: 0 10px 0 4px;
+    border: 0;
+    background: transparent;
+    outline: none;
+    font: inherit;
+    font-weight: 600;
+}
+
+.stepField { flex: 1 1 320px; }
+
+.stepField input {
+    flex: 1;
+    min-width: 0;
+    min-height: 38px;
+    padding: 0 12px;
+    border-radius: 10px;
+    border: 1.5px solid rgba(10, 10, 15, 0.14);
+    background: #fff;
+    font-family: var(--font-primary);
+    font-size: 0.88rem;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--c-ink);
+}
+
+.stepField input:focus-visible {
+    outline: none;
+    border-color: var(--c-blue);
+}
+
+.statTop { background: #fbf7d9; }
+.statWon b { color: #2f6b12; }
+
+@media (max-width: 640px) {
+    .stepField { flex-basis: 100%; }
+    .stepField input { width: 100%; }
+}
+
+/* ---------- BeeBird setup page ---------- */
+
+.bbGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 16px;
+    padding-bottom: 64px;
+}
+
+.bbCard {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 22px 24px;
+    border-radius: 20px;
+    background: #fff;
+    font-family: var(--font-primary);
+    font-size: 0.95rem;
+    line-height: 1.5;
+}
+
+.bbWide { grid-column: 1 / -1; }
+
+.bbCardHead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.bbCardHead h2 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 1.3rem;
+    letter-spacing: -0.03em;
+}
+
+.bbCard p { margin: 0; }
+
+.bbState {
+    flex: none;
+    padding: 4px 12px;
+    border-radius: 100px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    background: #fff1ef;
+    color: #b3261e;
+}
+
+.bbState[data-ok='yes'] { background: #e3f6d5; color: #2f6b12; }
+
+.bbActions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 4px;
+}
+
+.bbBtn,
+.bbBtnGhost {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 0 18px;
+    border-radius: 100px;
+    border: 1.5px solid var(--c-ink);
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.bbBtn { background: var(--c-ink); color: #fff; }
+.bbBtnGhost { background: transparent; color: var(--c-ink); }
+.bbBtn:disabled, .bbBtnGhost:disabled { opacity: 0.5; cursor: default; }
+
+.bbMsg {
+    color: #2f6b12;
+    font-weight: 600;
+}
+
+.bbList {
+    margin: 0;
+    padding-left: 1.1em;
+    display: grid;
+    gap: 6px;
+}

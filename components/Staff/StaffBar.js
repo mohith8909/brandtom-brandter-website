@@ -9,6 +9,7 @@ import styles from './Staff.module.css';
 const TOOLS = [
     { href: '/staff/radar', label: 'Lead Radar' },
     { href: '/staff/opportunities', label: 'Opportunities' },
+    { href: '/staff/beebird', label: 'BeeBird' },
 ];
 
 export default function StaffBar({ user, current = '/staff/radar' }) {

@@ -4,7 +4,8 @@ import { updateLead, addNote, addMessage, dmId } from '@/lib/staff/pipeline';
 
 export const dynamic = 'force-dynamic';
 
-// Change a lead's status or owner, or add a note: { key, company, status?, owner?, note? }
+// Change a lead's status, owner, follow-up, deal value or next step, or add a note:
+// { key, company, status?, owner?, followUp?, value?, nextStep?, note? }
 export async function POST(request) {
     const user = staffFrom(request);
     if (!user) return NextResponse.json({ ok: false, error: 'signed_out' }, { status: 401 });
@@ -13,7 +14,7 @@ export async function POST(request) {
     try {
         const out = { ok: true };
         if (typeof body.note === 'string') out.note = await addNote(user, { key: body.key, company: body.company, body: body.note });
-        if (body.status !== undefined || body.owner !== undefined || body.followUp !== undefined) {
+        if (['status', 'owner', 'followUp', 'value', 'nextStep'].some((k) => body[k] !== undefined)) {
             out.state = await updateLead(user, body);
             // tell the new owner in the staff chat
             const me = user.email.toLowerCase();
@@ -24,7 +25,7 @@ export async function POST(request) {
         }
         return NextResponse.json(out);
     } catch (err) {
-        const known = ['bad_key', 'bad_status', 'bad_owner', 'bad_date', 'empty'].includes(err?.message);
+        const known = ['bad_key', 'bad_status', 'bad_owner', 'bad_date', 'bad_value', 'empty'].includes(err?.message);
         if (!known) console.error('[staff] saving a lead failed:', err?.message || err);
         return NextResponse.json({ ok: false, error: known ? err.message : 'save_failed' }, { status: known ? 400 : 500 });
     }
