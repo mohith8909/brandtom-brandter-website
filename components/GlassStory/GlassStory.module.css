@@ -506,3 +506,80 @@
     text-decoration: underline;
     text-underline-offset: 3px;
 }
+
+/* Craft: the hovered panel's service, under the words (wide screens with a pointer) */
+.svcCards {
+    position: relative;
+    height: 150px;
+    margin-top: 28px;
+    max-width: 400px;
+}
+
+.svcCard {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    padding: 16px 0 0 18px;
+    border-left: 2px solid var(--svc, var(--c-coral));
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity 0.25s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.svcOn {
+    opacity: 1;
+    transform: none;
+}
+
+.svcName {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--font-primary);
+    font-weight: 700;
+    font-size: 1.1rem;
+    letter-spacing: -0.02em;
+}
+
+.svcHex {
+    width: 12px;
+    height: 14px;
+    background: var(--svc, var(--c-coral));
+    clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+}
+
+.svcBlurb {
+    margin-top: 4px;
+    font-family: var(--font-primary);
+    font-size: 0.92rem;
+    color: color-mix(in srgb, currentColor 62%, transparent);
+}
+
+.svcList {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 8px;
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.svcList li {
+    font-family: var(--font-primary);
+    font-size: 0.8rem;
+    padding: 4px 10px;
+    border-radius: 100px;
+    border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+}
+
+.svcOpen {
+    margin-top: 12px;
+    font-family: var(--font-primary);
+    font-size: 0.78rem;
+    letter-spacing: 0.04em;
+    color: color-mix(in srgb, currentColor 55%, transparent);
+}
+
+@media (max-aspect-ratio: 1/1), (hover: none) {
+    .svcCards { display: none; }
+}

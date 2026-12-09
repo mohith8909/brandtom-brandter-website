@@ -150,7 +150,12 @@ function buildCast() {
         used.add(best);
         best.petal = k;
     });
-    return { cast, winner };
+    // faint outlines that drift behind the ideas (stage units, spread over the whole frame)
+    const ghosts = [];
+    for (let k = 0; k < 14; k++) {
+        ghosts.push({ x: (rand() * 2 - 1) * 2.6, y: (rand() * 2 - 1) * 1.3, r: 0.22 + rand() * 0.5, phase: rand() * 10 });
+    }
+    return { cast, winner, ghosts };
 }
 
 // Logo cells (Recall): the head's cells and the eight loose hexagons, each flying in from a panel
@@ -228,7 +233,8 @@ function drawIcon(ctx, kind, x, y, s, lw) {
 
 export function createMorphScene(canvas, { onFrame } = {}) {
     const ctx = canvas.getContext('2d', { alpha: false });
-    const { cast, winner } = buildCast();
+    const { cast, winner, ghosts } = buildCast();
+    let anchors = [];                     // where each caption's numbered hexagon is (CSS px)
     const tiles = buildTiles();
     const launches = Array.from({ length: 7 }, (_, k) => tiles.filter((c) => c.src === k).map((c) => c.ts).sort((a, b) => a - b));
     // hover on the Craft panels (0..5) and the chosen cell (6), eased
@@ -266,7 +272,14 @@ export function createMorphScene(canvas, { onFrame } = {}) {
         canvas.width = Math.round(W * dpr);
         canvas.height = Math.round(H * dpr);
         if (tall) { cx = W * 0.5; cy = H * 0.33; u = Math.min(W * 0.44, H * 0.245); }   // clear of the header above, the words below
-        else { cx = W * 0.69; cy = H * 0.5; u = Math.min(W * 0.27, H * 0.41); }
+        else {
+            // the stage takes the width the words leave free (they end at 6vw + min(38vw, 560px)),
+            // so on wide screens it grows instead of floating small on the right
+            const words = W * 0.06 + Math.min(W * 0.38, 560);
+            const free = W - words;
+            u = Math.min(free * 0.48, H * 0.47);
+            cx = words + free * 0.5; cy = H * 0.5;
+        }
         draw(performance.now());
     };
 
@@ -400,6 +413,194 @@ export function createMorphScene(canvas, { onFrame } = {}) {
         return { x, y, r, rot: (1 - e) * c.spin * (Math.PI / 3) };
     };
 
+    // ---------- the construction lines: a faint layer behind the shapes, filling the frame ----------
+    // Thin lines at a few per cent ink, like a designer's construction lines. Each part has its
+    // own: the spark's rings carry on to the edges, faint outlines drift behind the ideas, the
+    // honeycomb runs on to the edges with the crosshair's guides, lines run out from the panels,
+    // the logo cells leave their flight paths, and the chart gets its grid.
+    const chartGeo = () => {
+        // (kept inside the stage: the last column ends just under one stage unit right of centre)
+        const cr = 0.046;
+        return { cr, cdx: Math.sqrt(3) * cr * 1.18, cdy: cr * 2.14, x0: tall ? 0.36 : 0.44, base: tall ? 0.6 : 0.62 };
+    };
+    const drawGuides = (t, sec, mp, line, px) => {
+        const A = (a) => `${line}${Math.max(0, a).toFixed(3)})`;
+        const reach = Math.hypot(Math.max(cx, W - cx), Math.max(cy, H - cy));
+        ctx.lineWidth = px * 0.8;
+
+        // 01 Spark: the rings carry on to the edges of the screen
+        const v0 = 1 - seg(t, 0.9, 1.4);
+        if (v0 > 0) {
+            const f = (sec * 0.12) % 1;
+            for (let k = 0; k < 12; k++) {
+                const R = (0.7 + (k + f) * 0.42) * u;
+                if (R > reach * 1.2) break;
+                ctx.beginPath();
+                hexPath(ctx, X(0), Y(0), R);
+                ctx.strokeStyle = A(0.1 * v0 * (1 - R / (reach * 1.2)) * Math.min(1, (k + f) / 1.5));
+                ctx.stroke();
+            }
+        }
+
+        // 02 Ideas: large faint outlines drift slowly behind the coloured ones
+        const v1 = seg(t, 0.95, 1.6) * (1 - seg(t, 3.0, 3.6));
+        if (v1 > 0) {
+            for (const g of ghosts) {
+                const gx = X(g.x * lerp(0.6, 1, v1) + 0.05 * Math.sin(sec * 0.11 + g.phase));
+                const gy = Y(g.y * lerp(0.6, 1, v1) + 0.04 * Math.cos(sec * 0.09 + g.phase));
+                ctx.beginPath();
+                hexPath(ctx, gx, gy, g.r * u, 0, 0.15 * Math.sin(sec * 0.07 + g.phase));
+                ctx.strokeStyle = A(0.075 * v1);
+                ctx.stroke();
+            }
+        }
+
+        // 03 Strategy: the honeycomb runs on to the edges; the crosshair's guides cross the screen
+        const v2 = seg(t, 3.0, 3.5) * (1 - seg(t, 4.9, 5.3));
+        if (v2 > 0) {
+            const sx = Math.sqrt(3) * GRID_R * 1.1, sy = 1.5 * GRID_R * 1.1;
+            const cols = Math.ceil(W / (sx * u) / 2) + 2, rows = Math.ceil(H / (sy * u) / 2) + 2;
+            for (let row = -rows; row <= rows; row++) {
+                for (let col = -cols; col <= cols; col++) {
+                    const x = (col + (row & 1 ? 0.5 : 0)) * sx, y = row * sy;
+                    if (x * x + (y / 0.62) ** 2 <= 1) continue;          // the real honeycomb
+                    const d = Math.hypot(x, y * 1.3);
+                    const a = seg(t, 3.0 + (d - 1) * 0.22, 3.4 + (d - 1) * 0.22) * Math.max(0, 1 - (d - 1) / 3.4);
+                    if (a <= 0.01) continue;
+                    ctx.beginPath();
+                    hexPath(ctx, X(x), Y(y), GRID_R * 0.93 * u * (0.6 + 0.4 * a));
+                    ctx.strokeStyle = A(0.11 * a * v2);
+                    ctx.stroke();
+                }
+            }
+        }
+        const cross = back(seg(t, 3.95, 4.45)) * (1 - seg(t, 4.95, 5.25));
+        if (cross > 0) {
+            const wx = X(winner[0]), wy = Y(winner[1]);
+            ctx.beginPath();
+            ctx.moveTo(wx - (wx + 10) * Math.min(1, cross), wy); ctx.lineTo(wx + (W - wx + 10) * Math.min(1, cross), wy);
+            ctx.moveTo(wx, wy - (wy + 10) * Math.min(1, cross)); ctx.lineTo(wx, wy + (H - wy + 10) * Math.min(1, cross));
+            ctx.strokeStyle = A(0.16 * Math.min(1, cross));
+            ctx.stroke();
+            // measuring ticks along the horizontal guide, one per honeycomb cell
+            const step = Math.sqrt(3) * GRID_R * 1.1 * u;
+            ctx.beginPath();
+            for (let k = -20; k <= 20; k++) {
+                const x = wx + k * step;
+                if (k === 0 || x < 0 || x > W) continue;
+                ctx.moveTo(x, wy - 4); ctx.lineTo(x, wy + 4);
+            }
+            ctx.strokeStyle = A(0.2 * Math.min(1, cross));
+            ctx.stroke();
+        }
+
+        // 04 Craft: lines run out from each panel to the edges, and a ring holds them together
+        const v3 = out3(seg(t, 5.6, 6.15)) * (1 - seg(t, 6.9, 7.15));
+        if (v3 > 0) {
+            ctx.beginPath();
+            PETAL_ANGLES.forEach((deg) => {
+                const a = (deg * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a);
+                const r0 = (DIST + PETAL_R * 1.02) * u;
+                const r1 = r0 + (reach * 1.3 - r0) * v3;
+                ctx.moveTo(X(0) + c * r0, Y(0) + s * r0);
+                ctx.lineTo(X(0) + c * r1, Y(0) + s * r1);
+            });
+            ctx.strokeStyle = A(0.12 * v3);
+            ctx.stroke();
+            ctx.beginPath();
+            hexPath(ctx, X(0), Y(0), (DIST + PETAL_R * 1.5) * u, 0, Math.PI / 6);
+            ctx.strokeStyle = A(0.08 * v3);
+            ctx.stroke();
+        }
+
+        // 05 Recall: the logo cells leave faint flight paths behind them
+        const v4 = seg(t, 7.1, 7.4) * (1 - seg(t, 9.1, 9.7));
+        if (v4 > 0) {
+            ctx.strokeStyle = A(0.1 * v4);
+            ctx.beginPath();
+            tiles.forEach((c, i) => {
+                if (i % 3 || t < c.ts) return;
+                const f = Math.min(FLY_END, seg(t, c.ts, c.ts + FLIGHT));
+                for (let k = 0; k <= 14; k++) {
+                    const p = tileAt(c, (f * k) / 14, mp);
+                    if (k === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+                }
+            });
+            ctx.stroke();
+        }
+
+        // 06 Impact: the chart's grid, out to the edge
+        const v5 = seg(t, 10.1, 10.6);
+        if (v5 > 0) {
+            const g = chartGeo();
+            const left = X(g.x0 - 0.12) - (X(g.x0 - 0.12) - X(-0.2)) * 0;
+            ctx.beginPath();
+            for (let row = 0; row <= 7; row++) {
+                const y = Y(g.base + g.cr * 1.25 - row * g.cdy);
+                ctx.moveTo(left + (W - left) * (1 - v5), y);
+                ctx.lineTo(W, y);
+            }
+            ctx.strokeStyle = A(0.1 * v5);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(left + (W - left) * (1 - v5), Y(g.base + g.cr * 1.25));
+            ctx.lineTo(W, Y(g.base + g.cr * 1.25));
+            ctx.strokeStyle = A(0.22 * v5);
+            ctx.stroke();
+        }
+    };
+
+    // ---------- the line from each caption to what it is about ----------
+    // From the caption's numbered hexagon across the gap: straight, then at the hexagon's 30°
+    // to the shape that matters in that part. It draws itself in as the words arrive and
+    // pulls back before they leave. (Wide screens only: on tall ones the words sit below.)
+    const STEP_AT = [0, 1.45, 3.6, 5.3, 7.75, 10.2];
+    const drawLeader = (t, sec, mp, line, px, textIn) => {
+        if (tall || !anchors.length) return;
+        let i = 0;
+        for (let k = 0; k < STEP_AT.length; k++) if (t >= STEP_AT[k]) i = k;
+        const a = anchors[i];
+        if (!a) return;
+        const inP = i === 0 ? 1 : out3(seg(t, STEP_AT[i] + 0.3, STEP_AT[i] + 0.8));
+        const outP = i < STEP_AT.length - 1 ? seg(t, STEP_AT[i + 1] - 0.45, STEP_AT[i + 1] - 0.25) : 0;   // as the words leave
+        const prog = inP * (1 - outP) * textIn;
+        if (prog <= 0.01) return;
+        let E;
+        if (i === 0) E = [X(0) - 0.14 * u, Y(0)];
+        else if (i === 1) { const p = coreAt(cast[0], t, sec); E = [X(p.x), Y(p.y)]; }
+        else if (i === 2) E = [X(winner[0]) - 0.17 * u, Y(winner[1])];
+        else if (i === 3) { const [x, y] = petalXY(5); E = [X(x), Y(y)]; }
+        else E = markPt(mp, 88, 162.5);
+        const S = [a.x, a.y];
+        if (E[0] - S[0] < 40) return;
+        // straight across, then one 30° leg to the target
+        const dy = E[1] - S[1];
+        let P = [E[0] - Math.abs(dy) * Math.sqrt(3), S[1]];
+        if (P[0] < S[0] + 20) P = [S[0] + 20, S[1]];
+        const pts = [S, P, E];
+        const segs = [Math.hypot(P[0] - S[0], P[1] - S[1]), Math.hypot(E[0] - P[0], E[1] - P[1])];
+        let left = (segs[0] + segs[1]) * prog;
+        ctx.beginPath();
+        ctx.moveTo(S[0], S[1]);
+        let end = S;
+        for (let k = 0; k < 2; k++) {
+            const [p0, p1] = [pts[k], pts[k + 1]];
+            const l = Math.min(left, segs[k]);
+            if (l <= 0) break;
+            end = [p0[0] + ((p1[0] - p0[0]) * l) / segs[k], p0[1] + ((p1[1] - p0[1]) * l) / segs[k]];
+            ctx.lineTo(end[0], end[1]);
+            left -= l;
+        }
+        ctx.lineWidth = px;
+        ctx.strokeStyle = `${line}${(0.45).toFixed(3)})`;
+        ctx.stroke();
+        // a small hexagon at the far end
+        ctx.beginPath();
+        hexPath(ctx, end[0], end[1], 3.2 * px);
+        ctx.fillStyle = `${line}0.75)`;
+        ctx.fill();
+    };
+
     // ---------- one frame ----------
     const draw = (now) => {
         const t0 = performance.now();
@@ -426,6 +627,10 @@ export function createMorphScene(canvas, { onFrame } = {}) {
         }
         const onInk = inkBack > 0.5;
         const line = onInk ? 'rgba(244,241,236,' : 'rgba(10,10,15,';
+
+        // ---- the construction lines, and the line from the words ----
+        drawGuides(t, sec, mp, line, px);
+        drawLeader(t, sec, mp, line, px, clamp01((flood - 0.6) / 0.4));
 
         // ---- 01 Spark: rings pulse out from the dot ----
         const sparkVis = 1 - seg(t, 0.85, 1.25);
@@ -574,8 +779,7 @@ export function createMorphScene(canvas, { onFrame } = {}) {
                     ctx.fill();
                 }
             }
-            const cr = 0.05, cdx = Math.sqrt(3) * cr * 1.18, cdy = cr * 2.14;
-            const x0 = tall ? 0.36 : 0.5, base = tall ? 0.6 : 0.62;
+            const { cr, cdx, cdy, x0, base } = chartGeo();
             const heights = [2, 3, 4, 5, 6, 7];
             heights.forEach((h, j) => {
                 for (let row = 0; row < h; row++) {
@@ -616,6 +820,7 @@ export function createMorphScene(canvas, { onFrame } = {}) {
 
     return {
         setTarget: (t) => { target = Math.max(0, Math.min(12, t)); wake(); },
+        setAnchors: (a) => { anchors = a || []; if (!raf) draw(performance.now()); },
         setEdge: (px) => { edge = Math.max(0, px); if (!raf) draw(performance.now()); },
         jump: (t) => { target = T = Math.max(0, Math.min(12, t)); draw(performance.now()); onFrame?.(T); },
         setActive: (on) => { active = on; if (on) wake(); },

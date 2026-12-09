@@ -28,14 +28,17 @@ const CRAFT = [
     ['digital-marketing', 'Digital'], ['creative-campaigns', 'Campaigns'], ['content-production', 'Films'],
     ['content-copywriting', 'Content'], ['influencer-marketing', 'Influencers'], ['graphic-design', 'Design'],
     ['brand-strategy', 'Strategy'],
-].map(([slug, short], k) => ({ slug, short, k, name: SERVICES.find((x) => x.slug === slug)?.name || short }));
+].map(([slug, short], k) => {
+    const svc = SERVICES.find((x) => x.slug === slug) || {};
+    return { slug, short, k, name: svc.name || short, blurb: svc.blurb, includes: svc.includes || [], color: svc.color };
+});
 
 const T_END = 12;
 const STEPS = [
     { at: 0, n: '01', name: 'Spark', line: 'Every brand starts with one idea.', sub: 'Bring us yours, however small it looks.', pos: 'mid' },
     { at: 1.45, n: '02', name: 'Ideas', line: 'We look at it from every side.', sub: 'Research, workshops and every what-if worth asking.', pos: 'mid' },
     { at: 3.6, n: '03', name: 'Strategy', line: 'Then pick the one that wins.', sub: 'One clear position. One audience. One big idea.', pos: 'mid' },
-    { at: 5.3, n: '04', name: 'Craft', line: 'And make it in every form.', sub: 'Each panel is a service we run end to end. Pick one to see it.', pos: 'mid' },
+    { at: 5.3, n: '04', name: 'Craft', line: 'And make it in every form.', sub: 'Each panel is a service we run end to end. Pick one to see it.', pos: 'mid', services: true },
     { at: 7.75, n: '05', name: 'Recall', line: 'Until people remember it.', sub: 'Seen once. Remembered everywhere.', pos: 'mid' },
     { at: 10.2, n: '06', name: 'Impact', line: 'From thoughts to impact.', sub: 'Recall, reach and real growth. Your idea could be next.', pos: 'mid', cta: true, type: true },
 ];
@@ -72,7 +75,7 @@ export default function GlassStory() {
     useEffect(() => {
         if (prefersReducedMotion() || (THREE && !hasWebGL2())) { setLite(true); return; } // (only the 3D version needs WebGL)
         const el = root.current;
-        let scene = null, dead = false, st = null, vis = null, cancelCalib = null;
+        let scene = null, dead = false, st = null, vis = null, cancelCalib = null, measureRef = null;
         // draw only while the story is on screen and its canvas hasn't faded out below
         let seen = false, gone = false;
         const syncActive = () => scene?.setActive(seen && !gone);
@@ -170,8 +173,11 @@ export default function GlassStory() {
             });
         };
         const panelOf = (e) => { const a = e.target.closest?.(`.${styles.panel}`); return a ? Number(a.dataset.k) : -1; };
-        const onPanelOver = (e) => scene?.setHover?.(panelOf(e));
-        const onPanelOut = (e) => { if (!panelsEl.contains(e.relatedTarget)) scene?.setHover?.(-1); };
+        // hovering a panel lights it up and shows that service's details under the words
+        const cards = q(`.${styles.svcCard}`);
+        const showCard = (k) => cards.forEach((c) => c.classList.toggle(styles.svcOn, Number(c.dataset.k) === k));
+        const onPanelOver = (e) => { const k = panelOf(e); scene?.setHover?.(k); showCard(k); };
+        const onPanelOut = (e) => { if (!panelsEl.contains(e.relatedTarget)) { scene?.setHover?.(-1); showCard(-1); } };
         panelsEl?.addEventListener('pointerover', onPanelOver);
         panelsEl?.addEventListener('pointerout', onPanelOut);
         panelsEl?.addEventListener('focusin', onPanelOver);
@@ -287,6 +293,18 @@ export default function GlassStory() {
                 return;
             }
             el.classList.add(styles.ready);
+            // where each caption's numbered hexagon sits, for the line from the words to the shapes
+            const measure = () => {
+                if (dead || !scene?.setAnchors) return;
+                const box = el.getBoundingClientRect();
+                scene.setAnchors(q(`.${styles.name}`).map((n) => {   // (after the part's name)
+                    const r = n.getBoundingClientRect();
+                    return { x: r.right - box.left + 16, y: r.top + r.height / 2 - box.top };
+                }));
+            };
+            measureRef = measure;
+            measure();
+            document.fonts?.ready.then(measure);
             // for checking frames while developing (or on a build, with localStorage storyDebug = 1)
             let debug = process.env.NODE_ENV !== 'production';
             try { debug ||= localStorage.getItem('storyDebug') === '1'; } catch {}
@@ -322,7 +340,9 @@ export default function GlassStory() {
             }
         });
 
-        const onResize = () => scene?.resize();
+        const onResize = () => { scene?.resize(); measureRef?.(); };
+        const onRefreshDone = () => measureRef?.();
+        ScrollTrigger.addEventListener('refresh', onRefreshDone);
         window.addEventListener('resize', onResize);
         const cv = canvas.current;
         function teardown() {
@@ -342,6 +362,7 @@ export default function GlassStory() {
             stepper?.destroy();
             ScrollTrigger.removeEventListener('refreshInit', onRefreshInit);
             ScrollTrigger.removeEventListener('refresh', onRefreshed);
+            ScrollTrigger.removeEventListener('refresh', onRefreshDone);
             st?.kill();
             exit.scrollTrigger?.kill();
             exit.kill();
@@ -392,6 +413,18 @@ export default function GlassStory() {
                                     ))}
                             </p>
                             <p className={`${styles.sub} ${styles.fade}`}>{s.sub}</p>
+                            {s.services && MORPH && (
+                                <div className={styles.svcCards} aria-hidden="true">
+                                    {CRAFT.map((c) => (
+                                        <div key={c.slug} className={styles.svcCard} data-k={c.k} style={{ '--svc': c.color }}>
+                                            <p className={styles.svcName}><span className={styles.svcHex} />{c.name}</p>
+                                            {c.blurb && <p className={styles.svcBlurb}>{c.blurb}</p>}
+                                            <ul className={styles.svcList}>{c.includes.map((x) => <li key={x}>{x}</li>)}</ul>
+                                            <p className={styles.svcOpen}>Click the panel to open it <span>→</span></p>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
                             {s.cta && (
                                 <Link href="/contact-us" className={`${styles.cta} ${styles.fade}`}>
                                     Start your story <span aria-hidden="true">→</span>
