@@ -139,7 +139,7 @@ export default function BeeBirdSetup({ me, outlook, outlookSetup, ai, storage, r
                 </header>
                 <p>
                     Leads, deal values, mailbox connections and (soon) emails are saved in the {storage?.kind || 'unknown store'}.
-                    {!database && ' A file on the server can be wiped when the site is updated on GoDaddy, so set up the cPanel MySQL database (DB_HOST and the other DB_ settings) before using BeeBird for real.'}
+                    {!database && ' A file on the server can be wiped when the site is updated on GoDaddy, so check the hosted database (Settings › Hosted Database on GoDaddy) before using BeeBird for real.'}
                 </p>
                 {storage?.note && <p className={styles.workErr}>{storage.note}</p>}
             </article>
