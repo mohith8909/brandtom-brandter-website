@@ -261,7 +261,52 @@ function SendingCard({ paused: initial, cap, tick }) {
     );
 }
 
-export default function BeeBirdSetup({ me, outlook, outlookSetup, ai, storage, returned, reoon, queue = [], playbook, playbookFields = [], paused = false, cap = 25, tick = {} }) {
+/* ---------- files for emails ---------- */
+
+const kb = (b) => (b >= 1024 * 1024 ? `${(b / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
+
+function FilesCard({ files: initial }) {
+    const [files, setFiles] = useState(initial);
+    const [busy, setBusy] = useState('');
+    const [msg, setMsg] = useState('');
+    const remove = async (f) => {
+        if (!window.confirm(`Remove ${f.name} from the team’s files? Emails already sent keep their copy.`)) return;
+        setBusy(f.id); setMsg('');
+        try {
+            const res = await fetch(`/api/staff/beebird/files?id=${encodeURIComponent(f.id)}`, { method: 'DELETE' });
+            const d = await res.json().catch(() => ({}));
+            if (!d.ok) throw new Error(d.error === 'file_in_use' ? `An email for ${d.company || 'a lead'} that hasn’t gone yet still uses it. Take it off that email first.` : 'That didn’t work. Please try again.');
+            setFiles(d.files);
+        } catch (e) { setMsg(e.message); }
+        setBusy('');
+    };
+    return (
+        <article className={styles.bbCard}>
+            <header className={styles.bbCardHead}>
+                <h2>Files for emails</h2>
+                <State ok>{files.length} {files.length === 1 ? 'file' : 'files'}</State>
+            </header>
+            <p>
+                Decks, case studies and rate cards staff have attached to BeeBird emails, shared by the team. Attach one with
+                <b> Attach a file</b> under any email on a lead. PDF, images, Word, PowerPoint or Excel, up to 3 MB each.
+            </p>
+            {files.length > 0 && (
+                <ul className={styles.bbFileList}>
+                    {files.map((f) => (
+                        <li key={f.id}>
+                            <a href={`/api/staff/beebird/files/${f.id}`} data-transition="manual">{f.name}</a>
+                            <span className={styles.muted}>{kb(f.size)} · {f.by}</span>
+                            <button type="button" className={styles.linkBtn} onClick={() => remove(f)} disabled={Boolean(busy)}>{busy === f.id ? 'Removing…' : 'Remove'}</button>
+                        </li>
+                    ))}
+                </ul>
+            )}
+            {msg && <p className={styles.workErr} role="alert">{msg}</p>}
+        </article>
+    );
+}
+
+export default function BeeBirdSetup({ me, outlook, outlookSetup, ai, storage, returned, reoon, queue = [], playbook, playbookFields = [], paused = false, cap = 25, tick = {}, files = [] }) {
     const database = /database/i.test(storage?.kind || '');
     return (
         <div className={styles.bbGrid}>
@@ -269,6 +314,7 @@ export default function BeeBirdSetup({ me, outlook, outlookSetup, ai, storage, r
             <OutlookCard me={me} outlook={outlook} setup={outlookSetup} returned={returned} />
             <AICard ai={ai} />
             <SendingCard paused={paused} cap={cap} tick={tick} />
+            <FilesCard files={files} />
 
             <article className={styles.bbCard}>
                 <header className={styles.bbCardHead}>

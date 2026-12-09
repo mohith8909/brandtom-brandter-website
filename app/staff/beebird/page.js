@@ -8,6 +8,7 @@ import { outlookSetup, outlookStatus } from '@/lib/beebird/outlook';
 import { aiStatus } from '@/lib/beebird/ai';
 import { allLeads, getPlaybook, PLAYBOOK_FIELDS, isPaused, dailyCap } from '@/lib/beebird/store';
 import { summary, maybeTick, lastTickAt, WAIT_TEXT } from '@/lib/beebird/outreach';
+import { listFiles } from '@/lib/beebird/files';
 import styles from '@/components/Staff/Staff.module.css';
 
 export const dynamic = 'force-dynamic';
@@ -21,13 +22,14 @@ export default async function BeeBirdPage({ searchParams }) {
 
     await touchStaff(user).catch((err) => console.error('[staff] saving staff member failed:', err?.message || err));
     maybeTick();
-    const [storage, outlook, ai, recs, playbook, paused] = await Promise.all([
+    const [storage, outlook, ai, recs, playbook, paused, files] = await Promise.all([
         storageInfo().catch(() => ({ kind: 'unknown', note: '' })),
         outlookStatus(user.email).catch(() => ({ connected: false, problem: 'Couldn’t read the connection.' })),
         aiStatus().catch(() => null),
         allLeads().catch(() => []),
         getPlaybook().catch(() => null),
         isPaused().catch(() => false),
+        listFiles().catch(() => []),
     ]);
     const nameOf = (email) => String(email || '').split('@')[0].replace(/[._-]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
     const queue = recs
@@ -64,6 +66,7 @@ export default async function BeeBirdPage({ searchParams }) {
                         playbook={playbook}
                         playbookFields={fields}
                         paused={paused}
+                        files={files}
                         cap={dailyCap()}
                         tick={{ keySet: (process.env.BEEBIRD_TICK_KEY || '').length >= 16, lastAt: lastTickAt() }}
                     />

@@ -31,7 +31,16 @@ const ERR = {
     not_editable: 'This can’t be changed now.',
     already_sent: 'That email has already gone.',
     not_found: 'This lead isn’t on the radar any more.',
+    file_missing: 'An attached file was removed from the team’s files. Take it off the email or attach it again.',
+    too_many_files: 'At most 3 files per email.',
 };
+const FILE_ERR = {
+    file_too_big: 'That file is over 3 MB. Outlook can’t attach it this way; put it in a shared link instead, or make it smaller.',
+    file_type: 'Only PDF, PNG, JPG, Word (.docx), PowerPoint (.pptx) and Excel (.xlsx) files can be attached.',
+    empty_file: 'That file is empty.',
+};
+const ACCEPT = '.pdf,.png,.jpg,.jpeg,.docx,.pptx,.xlsx';
+const size = (b) => (b >= 1024 * 1024 ? `${(b / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
 const when = (ms) => new Date(ms).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' });
 
 async function call(method, body, key) {
@@ -56,6 +65,78 @@ function Field({ label, value, onSave, rows = 0, disabled, max, hint }) {
             {rows ? <textarea rows={rows} {...common} /> : <input type="text" {...common} />}
             {hint && <small>{hint}</small>}
         </label>
+    );
+}
+
+// the files on one email: open, take off, attach one of the team's files or upload a new one
+function Attachments({ step, canEdit, busy, onAttach, onDetach }) {
+    const [open, setOpen] = useState(false);
+    const [files, setFiles] = useState(null);
+    const [working, setWorking] = useState(false);
+    const [msg, setMsg] = useState('');
+    const list = step.attachments || [];
+    const locked = !canEdit || ['sent', 'skipped', 'failed'].includes(step.status);
+    const show = async () => {
+        setOpen(true); setMsg('');
+        if (files) return;
+        try {
+            const d = await (await fetch('/api/staff/beebird/files', { cache: 'no-store' })).json();
+            setFiles(d.files || []);
+        } catch { setFiles([]); }
+    };
+    const upload = async (file) => {
+        if (!file) return;
+        setMsg('');
+        if (file.size > 3 * 1024 * 1024) { setMsg(FILE_ERR.file_too_big); return; }
+        setWorking(true);
+        try {
+            const form = new FormData();
+            form.append('file', file);
+            const res = await fetch('/api/staff/beebird/files', { method: 'POST', body: form });
+            const d = await res.json().catch(() => ({}));
+            if (res.status === 401) throw new Error('Your sign-in has expired. Refresh the page to sign in again.');
+            if (!d.ok) throw new Error(FILE_ERR[d.error] || 'The upload didn’t work. Please try again.');
+            setFiles((f) => [d.file, ...(f || []).filter((x) => x.id !== d.file.id)]);
+            await onAttach(d.file.id);
+            setOpen(false);
+        } catch (e) { setMsg(e.message); }
+        setWorking(false);
+    };
+    if (locked && !list.length) return null;
+    const unused = (files || []).filter((f) => !list.some((a) => a.id === f.id));
+    return (
+        <div className={styles.bbFiles}>
+            {list.map((a) => (
+                <span key={a.id} className={styles.bbFile}>
+                    <a href={`/api/staff/beebird/files/${a.id}`} data-transition="manual" title="Download to check it">📎 {a.name}</a>
+                    <small>{size(a.size)}</small>
+                    {!locked && <button type="button" onClick={() => onDetach(a.id)} disabled={busy} aria-label={`Take ${a.name} off this email`}>✕</button>}
+                </span>
+            ))}
+            {!locked && list.length < 3 && !open && (
+                <button type="button" className={styles.linkBtn} onClick={show} disabled={busy}>Attach a file</button>
+            )}
+            {!locked && open && (
+                <div className={styles.bbFilePick}>
+                    {unused.length > 0 && (
+                        <select value="" onChange={(e) => { if (e.target.value) { onAttach(e.target.value); setOpen(false); } }} disabled={busy || working} aria-label="Attach one of the team’s files">
+                            <option value="">Choose from the team’s files…</option>
+                            {unused.map((f) => <option key={f.id} value={f.id}>{f.name} ({size(f.size)})</option>)}
+                        </select>
+                    )}
+                    <label className={styles.bbBtnGhost}>
+                        {working ? 'Uploading…' : 'Upload a new file'}
+                        <input type="file" accept={ACCEPT} hidden disabled={working} onChange={(e) => { upload(e.target.files?.[0]); e.target.value = ''; }} />
+                    </label>
+                    <button type="button" className={styles.linkBtn} onClick={() => { setOpen(false); setMsg(''); }}>Cancel</button>
+                    <small className={styles.bbNote}>
+                        PDF, images, Word, PowerPoint or Excel, up to 3 MB.
+                        {step.n === 1 && ' A first email with an attachment is more likely to land in spam; the pitch page link often works better, with the file on a follow-up.'}
+                    </small>
+                </div>
+            )}
+            {msg && <p className={styles.workErr} role="alert">{msg}</p>}
+        </div>
     );
 }
 
@@ -216,6 +297,8 @@ export default function BeeBirdPanel({ lead, summary, me, onSummary }) {
                         </p>
                         {s.n === 1 && <Field label="Subject" value={s.subject} onSave={saveStep(1, 'subject')} disabled={!canEdit || s.status === 'sent' || !!busy} max={150} />}
                         <Field label={s.n === 1 ? 'Email' : 'Follow-up'} value={s.body} rows={s.n === 1 ? 8 : 5} onSave={saveStep(s.n, 'body')} disabled={!canEdit || ['sent', 'skipped'].includes(s.status) || !!busy} max={3000} />
+                        <Attachments step={s} canEdit={canEdit} busy={!!busy}
+                            onAttach={(fileId) => act('attach', { n: s.n, fileId })} onDetach={(fileId) => act('detach', { n: s.n, fileId })} />
                     </div>
                 ))}
             </div>

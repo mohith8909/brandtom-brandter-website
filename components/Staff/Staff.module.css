@@ -1911,3 +1911,75 @@
     grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
     gap: 16px;
 }
+
+/* attachments on a BeeBird email */
+.bbFiles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+.bbFile {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    padding: 4px 6px 4px 10px;
+    border-radius: 100px;
+    background: #f3f4f6;
+    font-size: 0.85rem;
+}
+.bbFile a {
+    color: var(--c-ink);
+    font-weight: 600;
+    text-decoration: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 260px;
+}
+.bbFile a:hover { text-decoration: underline; }
+.bbFile small { color: #6b7180; }
+.bbFile button {
+    width: 24px;
+    height: 24px;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: #5b616d;
+    cursor: pointer;
+}
+.bbFile button:hover { background: #e3e5e9; }
+.bbFilePick {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    width: 100%;
+}
+.bbFilePick select {
+    min-height: 38px;
+    padding: 0 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(10, 10, 15, 0.18);
+    background: #fff;
+    font: inherit;
+    font-size: 0.88rem;
+    max-width: 100%;
+}
+.bbFilePick label { cursor: pointer; }
+.bbFilePick small { width: 100%; }
+.bbFileList {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 6px;
+}
+.bbFileList li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    align-items: baseline;
+}
+.bbFileList a { font-weight: 700; color: var(--c-ink); overflow-wrap: anywhere; }

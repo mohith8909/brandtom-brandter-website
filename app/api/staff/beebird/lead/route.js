@@ -7,14 +7,14 @@ import { getLead } from '@/lib/beebird/store';
 import { getPlaybook, playbookReady } from '@/lib/beebird/store';
 import { mailboxReady } from '@/lib/beebird/outlook';
 import {
-    assign, setContact, recheckContact, editStep, editPitch, approve, stop, optOutContact, markHandled,
+    assign, setContact, recheckContact, editStep, editPitch, approve, stop, optOutContact, markHandled, attachFile, detachFile,
     contactChoices, maybeTick, pitchUrl,
 } from '@/lib/beebird/outreach';
 
 export const dynamic = 'force-dynamic';
 
 const KNOWN = ['busy', 'mailbox', 'not_ready', 'no_contact', 'opted_out', 'bad_address', 'empty_email', 'placeholder', 'bad_email',
-    'not_editable', 'already_sent', 'bad_step', 'not_found'];
+    'not_editable', 'already_sent', 'bad_step', 'not_found', 'file_missing', 'too_many_files'];
 
 async function view(key, user) {
     const [record, radar, mailbox, playbook] = await Promise.all([
@@ -42,7 +42,7 @@ export async function GET(request) {
     return NextResponse.json({ ok: true, ...(await view(key, user)) });
 }
 
-// { action, key, ... }: assign | again | contact | recheck | step | pitch | approve | stop | optout | handled
+// { action, key, ... }: assign | again | contact | recheck | step | attach | detach | pitch | approve | stop | optout | handled
 export async function POST(request) {
     const user = staffFrom(request);
     if (!user) return NextResponse.json({ ok: false, error: 'signed_out' }, { status: 401 });
@@ -60,6 +60,8 @@ export async function POST(request) {
         } else if (action === 'contact') await setContact(user, key, body);
         else if (action === 'recheck') await recheckContact(user, key);
         else if (action === 'step') await editStep(user, key, body.n, body);
+        else if (action === 'attach') await attachFile(user, key, body.n, body.fileId);
+        else if (action === 'detach') await detachFile(user, key, body.n, body.fileId);
         else if (action === 'pitch') await editPitch(user, key, body.pitch || {});
         else if (action === 'approve') await approve(user, key);
         else if (action === 'stop') await stop(user, key);
