@@ -55,3 +55,9 @@
     text-transform: uppercase;
     color: var(--color-white);
 }
+
+.small {
+    width: 18px;
+    height: 18px;
+    margin: -9px 0 0 -9px;
+}

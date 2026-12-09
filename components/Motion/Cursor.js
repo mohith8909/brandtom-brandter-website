@@ -25,8 +25,12 @@ export default function Cursor() {
         const over = (e) => {
             const target = e.target.closest?.('[data-cursor], a, button');
             const text = target?.getAttribute('data-cursor') || '';
+            // links that carry their own label underneath (the story's service panels) get a
+            // small ring, so the cursor never covers the words
+            const small = !!target?.hasAttribute('data-cursor-small');
             label.current.textContent = text;
-            ring.current.classList.toggle(styles.hover, !!target && !text);
+            ring.current.classList.toggle(styles.hover, !!target && !text && !small);
+            ring.current.classList.toggle(styles.small, small);
             ring.current.classList.toggle(styles.labelled, !!text);
         };
         const leave = () => { shown = false; gsap.to([dot.current, ring.current], { autoAlpha: 0, duration: 0.3, overwrite: 'auto' }); };

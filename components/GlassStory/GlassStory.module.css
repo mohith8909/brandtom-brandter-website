@@ -583,3 +583,53 @@
 @media (max-aspect-ratio: 1/1), (hover: none) {
     .svcCards { display: none; }
 }
+
+/* ---------- Still version (reduced motion): six frames down the page ---------- */
+.still {
+    background: var(--c-paper);
+}
+
+.stillPart {
+    height: auto;
+    min-height: 88vh;
+    min-height: 88svh;
+    background: var(--c-paper);
+}
+
+.stillCanvas {
+    opacity: 1;
+    transition: none;
+}
+
+.stillPart .copy {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.stillStep {
+    visibility: visible;
+}
+
+.stillServices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 22px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.stillServices a {
+    display: inline-block;
+    padding: 6px 12px;
+    border-radius: 100px;
+    border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+    font-family: var(--font-primary);
+    font-size: 0.85rem;
+    color: inherit;
+}
+
+.stillServices a:hover,
+.stillServices a:focus-visible {
+    border-color: currentColor;
+}

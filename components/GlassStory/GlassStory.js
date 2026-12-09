@@ -2,7 +2,6 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import styles from './GlassStory.module.css';
-import ThoughtStory from '../ThoughtStory/ThoughtStory';
 import { createStepper } from './stepper';
 import { gsap, ScrollTrigger, prefersReducedMotion, whenIntroDone } from '../Motion/gsap';
 import { SERVICES, serviceHref } from '../site';
@@ -13,7 +12,7 @@ import { SERVICES, serviceHref } from '../site';
  * version (scene.js) takes the same calls.
  * Captions run on a paused GSAP timeline that follows the scene's eased story time, so
  * words and glass always move together. Visitors without WebGL2, or with reduced motion,
- * get the lighter SVG version (ThoughtStory).
+ * get the same story as six still frames (StillStory, below).
  */
 
 // Which version of the story plays: 'morph' (flat motion graphics, morphScene.js) or '3d'
@@ -197,7 +196,7 @@ export default function GlassStory() {
             trigger: el,
             start: 'top top',
             // (the motion graphics are scrubbed freely, so they get a longer run of scroll than the 3D story)
-            end: () => `+=${window.innerHeight * (!THREE ? 6 : (window.innerWidth < window.innerHeight ? 4.2 : 4.8))}`,
+            end: () => `+=${window.innerHeight * (!THREE ? 5 : (window.innerWidth < window.innerHeight ? 4.2 : 4.8))}`,
             pin: true,
             refreshPriority: 1,
             // while the story holds the screen, the floating buttons step aside (see their CSS)
@@ -373,17 +372,26 @@ export default function GlassStory() {
         return teardown;
     }, []);
 
-    if (lite) return <ThoughtStory />;
+    if (lite) return <StillStory />;
 
     return (
         <div className={styles.pinWrap}>
             <section ref={root} className={`${styles.story} ${MORPH ? styles.morph : ''}`} id="story" data-chapter="Our Story" aria-labelledby="glass-story-h">
                 <h2 id="glass-story-h" className={styles.srOnly}>How one idea becomes a brand</h2>
+                {/* the whole story for screen readers (the captions on screen show one part at a time) */}
+                <ol className={styles.srOnly}>
+                    {STEPS.map((s) => (
+                        <li key={s.n}>
+                            {s.name}: {s.line} {s.sub}
+                            {s.services && ` Our services: ${CRAFT.map((c) => c.name).join(', ')}.`}
+                        </li>
+                    ))}
+                </ol>
                 <canvas ref={canvas} className={styles.canvas} aria-hidden="true" />
                 {MORPH && (
                     <nav className={styles.panels} aria-label="Our services">
                         {CRAFT.map((c) => (
-                            <Link key={c.slug} href={serviceHref(c.slug)} data-k={c.k} aria-label={c.name}
+                            <Link key={c.slug} href={serviceHref(c.slug)} data-k={c.k} aria-label={c.name} data-cursor-small
                                 className={`${styles.panel} ${c.k === 6 ? styles.panelCore : ''} ${c.k === 3 ? styles.panelDark : ''}`}>
                                 <span className={styles.panelLabel}>{c.short}</span>
                             </Link>
@@ -398,11 +406,11 @@ export default function GlassStory() {
                 <div className={styles.copy}>
                     {STEPS.map((s) => (
                         <div key={s.n} className={`${styles.step} ${styles[s.pos]}`}>
-                            <div className={`${styles.meta} ${styles.fade}`}>
+                            <div className={`${styles.meta} ${styles.fade}`} aria-hidden="true">
                                 <span className={styles.num}>{s.n}</span>
                                 <span className={styles.name}>{s.name}</span>
                             </div>
-                            <p className={styles.line}>
+                            <p className={styles.line} aria-hidden="true">
                                 {s.type
                                     ? <>
                                         <span className={styles.srOnly}>{s.line}</span>
@@ -412,7 +420,7 @@ export default function GlassStory() {
                                         <span key={i}><span className={styles.mask}><span className={styles.word}>{w}</span></span>{' '}</span>
                                     ))}
                             </p>
-                            <p className={`${styles.sub} ${styles.fade}`}>{s.sub}</p>
+                            <p className={`${styles.sub} ${styles.fade}`} aria-hidden="true">{s.sub}</p>
                             {s.services && MORPH && (
                                 <div className={styles.svcCards} aria-hidden="true">
                                     {CRAFT.map((c) => (
@@ -448,5 +456,62 @@ export default function GlassStory() {
                 </button>
             </section>
         </div>
+    );
+}
+
+// For visitors who ask for less motion: the same six parts as still frames, drawn once by the
+// same scene at each part's resting moment, one after another down the page, with the same words.
+const STILL_T = [0.95, 2.9, 4.75, 6.45, 9.4, 11.0];
+
+function StillStory() {
+    const root = useRef(null);
+    useEffect(() => {
+        let dead = false;
+        const scenes = [];
+        // the page below moved (the still frames are taller than the pinned story): the
+        // sections pinned further down measure again
+        const id = requestAnimationFrame(() => ScrollTrigger.refresh());
+        import('./morphScene').then(({ createMorphScene }) => {
+            if (dead || !root.current) return;
+            root.current.querySelectorAll('canvas').forEach((cv, i) => {
+                const scene = createMorphScene(cv);
+                scene.jump(STILL_T[i]);
+                scenes.push(scene);
+            });
+        });
+        return () => { dead = true; cancelAnimationFrame(id); scenes.forEach((x) => x.dispose()); };
+    }, []);
+
+    return (
+        <section ref={root} className={styles.still} id="story" data-chapter="Our Story" aria-labelledby="still-story-h">
+            <h2 id="still-story-h" className={styles.srOnly}>How one idea becomes a brand</h2>
+            {STEPS.map((s) => (
+                <div key={s.n} className={`${styles.story} ${styles.morph} ${styles.stillPart}`}>
+                    <canvas className={`${styles.canvas} ${styles.stillCanvas}`} aria-hidden="true" />
+                    <div className={styles.copy}>
+                        <div className={`${styles.step} ${styles.mid} ${styles.stillStep}`}>
+                            <div className={styles.meta}>
+                                <span className={styles.num}>{s.n}</span>
+                                <span className={styles.name}>{s.name}</span>
+                            </div>
+                            <h3 className={styles.line}>{s.line}</h3>
+                            <p className={styles.sub}>{s.sub}</p>
+                            {s.services && (
+                                <ul className={styles.stillServices}>
+                                    {CRAFT.map((c) => (
+                                        <li key={c.slug}><Link href={serviceHref(c.slug)}>{c.name}</Link></li>
+                                    ))}
+                                </ul>
+                            )}
+                            {s.cta && (
+                                <Link href="/contact-us" className={styles.cta}>
+                                    Start your story <span aria-hidden="true">→</span>
+                                </Link>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            ))}
+        </section>
     );
 }

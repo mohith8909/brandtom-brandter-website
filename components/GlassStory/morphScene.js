@@ -90,6 +90,7 @@ const FLIGHT = 0.7;               // a logo cell's flight, story time
 const FLY_END = 0.8;              // the part of it spent travelling (the rest is the landing)
 const TRAILS = 3;                 // ghosts behind a fast-moving shape
 const TRAIL_DT = 0.035;           // story time between ghosts
+const LATTICE_DONE = 4.2;         // every cell of the full-screen honeycomb is in by then
 
 function buildCast() {
     const rand = rng(7);
@@ -232,7 +233,9 @@ function drawIcon(ctx, kind, x, y, s, lw) {
 }
 
 export function createMorphScene(canvas, { onFrame } = {}) {
-    const ctx = canvas.getContext('2d', { alpha: false });
+    let ctx = canvas.getContext('2d', { alpha: false });
+    // the full-screen honeycomb, drawn once and reused (see drawGuides)
+    let latticeCv = null, latticeKey = '';
     const { cast, winner, ghosts } = buildCast();
     let anchors = [];                     // where each caption's numbered hexagon is (CSS px)
     const tiles = buildTiles();
@@ -259,7 +262,7 @@ export function createMorphScene(canvas, { onFrame } = {}) {
     let W = 1, H = 1, dpr = 1, tall = false;
     let cx = 0, cy = 0, u = 1;            // stage centre and unit, CSS px
     let T = 0, target = 0, edge = 0;
-    let raf = 0, active = false, dead = false, last = performance.now(), drawMs = 0;
+    let raf = 0, active = false, dead = false, last = performance.now(), drawMs = 0, drawnAt = 0;
 
     const resize = () => {
         const r = canvas.getBoundingClientRect();
@@ -423,6 +426,25 @@ export function createMorphScene(canvas, { onFrame } = {}) {
         const cr = 0.046;
         return { cr, cdx: Math.sqrt(3) * cr * 1.18, cdy: cr * 2.14, x0: tall ? 0.36 : 0.44, base: tall ? 0.6 : 0.62 };
     };
+    // the honeycomb running on to the screen's edges (Strategy), at story time t
+    const drawLattice = (t, A) => {
+        const sx = Math.sqrt(3) * GRID_R * 1.1, sy = 1.5 * GRID_R * 1.1;
+        const cols = Math.ceil(W / (sx * u) / 2) + 2, rows = Math.ceil(H / (sy * u) / 2) + 2;
+        for (let row = -rows; row <= rows; row++) {
+            for (let col = -cols; col <= cols; col++) {
+                const x = (col + (row & 1 ? 0.5 : 0)) * sx, y = row * sy;
+                if (x * x + (y / 0.62) ** 2 <= 1) continue;          // the real honeycomb
+                const d = Math.hypot(x, y * 1.3);
+                const a = seg(t, 3.0 + (d - 1) * 0.22, 3.4 + (d - 1) * 0.22) * Math.max(0, 1 - (d - 1) / 3.4);
+                if (a <= 0.01) continue;
+                ctx.beginPath();
+                hexPath(ctx, X(x), Y(y), GRID_R * 0.93 * u * (0.6 + 0.4 * a));
+                ctx.strokeStyle = A(0.11 * a);
+                ctx.stroke();
+            }
+        }
+    };
+
     const drawGuides = (t, sec, mp, line, px) => {
         const A = (a) => `${line}${Math.max(0, a).toFixed(3)})`;
         const reach = Math.hypot(Math.max(cx, W - cx), Math.max(cy, H - cy));
@@ -457,24 +479,34 @@ export function createMorphScene(canvas, { onFrame } = {}) {
 
         // 03 Strategy: the honeycomb runs on to the edges; the crosshair's guides cross the screen
         const v2 = seg(t, 3.0, 3.5) * (1 - seg(t, 4.9, 5.3));
-        if (v2 > 0) {
-            const sx = Math.sqrt(3) * GRID_R * 1.1, sy = 1.5 * GRID_R * 1.1;
-            const cols = Math.ceil(W / (sx * u) / 2) + 2, rows = Math.ceil(H / (sy * u) / 2) + 2;
-            for (let row = -rows; row <= rows; row++) {
-                for (let col = -cols; col <= cols; col++) {
-                    const x = (col + (row & 1 ? 0.5 : 0)) * sx, y = row * sy;
-                    if (x * x + (y / 0.62) ** 2 <= 1) continue;          // the real honeycomb
-                    const d = Math.hypot(x, y * 1.3);
-                    const a = seg(t, 3.0 + (d - 1) * 0.22, 3.4 + (d - 1) * 0.22) * Math.max(0, 1 - (d - 1) / 3.4);
-                    if (a <= 0.01) continue;
-                    ctx.beginPath();
-                    hexPath(ctx, X(x), Y(y), GRID_R * 0.93 * u * (0.6 + 0.4 * a));
-                    ctx.strokeStyle = A(0.11 * a * v2);
-                    ctx.stroke();
-                }
+        if (v2 > 0 && t >= LATTICE_DONE) {
+            // every cell is in: draw the saved picture rather than ~360 outlines each frame
+            const key = `${W}x${H}x${dpr}x${line}`;
+            if (latticeKey !== key) {
+                latticeKey = key;
+                latticeCv = latticeCv || document.createElement('canvas');
+                latticeCv.width = canvas.width; latticeCv.height = canvas.height;
+                const main = ctx;
+                ctx = latticeCv.getContext('2d');
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                ctx.clearRect(0, 0, W, H);
+                ctx.lineWidth = px * 0.8;
+                drawLattice(LATTICE_DONE, A);
+                ctx = main;
             }
+            ctx.save();
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.globalAlpha = v2;
+            ctx.drawImage(latticeCv, 0, 0);
+            ctx.restore();
+        } else if (v2 > 0) {
+            ctx.save();
+            ctx.globalAlpha = v2;
+            drawLattice(t, A);
+            ctx.restore();
         }
         const cross = back(seg(t, 3.95, 4.45)) * (1 - seg(t, 4.95, 5.25));
+
         if (cross > 0) {
             const wx = X(winner[0]), wy = Y(winner[1]);
             ctx.beginPath();
@@ -804,8 +836,15 @@ export function createMorphScene(canvas, { onFrame } = {}) {
         T += (target - T) * (1 - Math.exp(-dt * 10));
         if (Math.abs(target - T) < 1e-4) T = target;
         for (let k = 0; k < 7; k++) hoverAmt[k] += ((k === hoverOn ? 1 : 0) - hoverAmt[k]) * (1 - Math.exp(-dt * 14));
-        draw(now);   // every frame while on screen: the pulses and drift keep moving
-        onFrame?.(T);
+        // while the page is scrolling (or a panel is hovered) every frame is drawn; at rest only
+        // the slow pulses and drift move, and 30 frames a second is plenty for them (it halves
+        // the work, and the battery use, while a visitor just reads)
+        const moving = T !== target || hoverOn >= 0 || hoverAmt.some((v) => v > 0.002);
+        if (moving || now - drawnAt >= 32) {
+            draw(now);
+            drawnAt = now;
+            onFrame?.(T);
+        }
         raf = requestAnimationFrame(frame);
     };
     const wake = () => {
