@@ -26,7 +26,7 @@
     z-index: 2; /* above the site menu, so its close button stays in reach */
     width: 100%;
     max-width: 1240px;
-    height: 66px;
+    height: 76px;
     display: flex;
     align-items: center;
     gap: 18px;
@@ -59,7 +59,7 @@
 }
 
 .compact .capsule {
-    height: 56px;
+    height: 64px;
     max-width: 1120px;
     background: rgba(12, 12, 18, 0.82);
 }
@@ -76,7 +76,7 @@
 .logoClip {
     position: relative;
     display: block;
-    width: 164px;
+    width: 208px; /* 66px tall at 560:178 */
     overflow: hidden;
     transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -85,7 +85,7 @@
     display: block;
     width: auto;
     max-width: none;
-    height: 52px;
+    height: 66px;
     transition: height 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -102,11 +102,11 @@
 }
 
 .compact .logoClip {
-    width: 145px; /* the whole logo, company name included, just a little smaller */
+    width: 183px; /* the whole logo, company name included, just a little smaller */
 }
 
 .compact .logo {
-    height: 46px;
+    height: 58px;
 }
 
 /* ---------- links ---------- */
@@ -491,15 +491,15 @@
 
     .capsule,
     .compact .capsule {
-        height: 58px;
+        height: 62px;
         gap: 8px;
         padding: 0 7px 0 14px;
     }
 
-    .logo { height: 44px; }
-    .logoClip { width: 139px; }
-    .compact .logo { height: 42px; }
-    .compact .logoClip { width: 132px; }
+    .logo { height: 52px; }
+    .logoClip { width: 164px; }
+    .compact .logo { height: 50px; }
+    .compact .logoClip { width: 158px; }
 
     .right { gap: 6px; }
     .call,
@@ -512,17 +512,17 @@
 /* small phones: the whole logo, a size smaller, so the company name still fits beside the buttons */
 @media (max-width: 400px) {
     .logo,
-    .compact .logo { height: 37px; }
+    .compact .logo { height: 47px; }
     .logoClip,
-    .compact .logoClip { width: 116px; }
+    .compact .logoClip { width: 148px; }
 }
 
 /* the narrowest phones: just the head, so everything fits on one row */
 @media (max-width: 350px) {
     .logo,
-    .compact .logo { height: 42px; }
+    .compact .logo { height: 48px; }
     .logoClip,
-    .compact .logoClip { width: 40px; }
+    .compact .logoClip { width: 46px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
