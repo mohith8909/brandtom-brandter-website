@@ -276,6 +276,40 @@
     border-color: var(--c-blue);
 }
 
+.findBtn {
+    min-height: 44px;
+    padding: 0 20px;
+    border: 0;
+    border-radius: 100px;
+    background: var(--c-ink);
+    color: #fff;
+    font-family: var(--font-primary);
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.findBtn:disabled { opacity: 0.4; cursor: default; }
+
+/* the result of "Find contacts", above the lead list */
+.finder {
+    margin-bottom: 18px;
+    padding: 20px 24px;
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: inset 0 0 0 1px rgba(10, 10, 15, 0.08);
+    font-family: var(--font-primary);
+}
+
+.finderHead {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    margin-bottom: 8px;
+    font-size: 1.1rem;
+}
+
 .types {
     display: flex;
     flex-wrap: wrap;
@@ -1261,6 +1295,11 @@
     padding: 8px 24px 24px;
 }
 
+/* (display: grid above would otherwise keep a closed lead open) */
+.leadGrid[hidden] {
+    display: none;
+}
+
 @media (min-width: 1000px) {
     .leadGrid {
         grid-template-columns: minmax(0, 1fr) minmax(280px, 34%);
@@ -1352,7 +1391,7 @@
     color: #6b7180;
 }
 
-/* BeeBird: status and, while drafts wait, the approve buttons in one top row */
+/* BeeBird: its status and its buttons (approve, try again, stop) in one top row */
 .bbTop {
     display: flex;
     flex-wrap: wrap;

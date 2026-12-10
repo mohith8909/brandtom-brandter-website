@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { STATUSES, statusLabel, isOpen, NOTE_MAX, NEXT_STEP_MAX } from '@/lib/staff/statuses';
+import { STATUSES, statusLabel, isOpen, okKey, NOTE_MAX, NEXT_STEP_MAX } from '@/lib/staff/statuses';
+import { companyKey } from '@/lib/news/leads';
 import { dealScore, dealScoreText, dealBand, parseRupees, rupees } from '@/lib/beebird/score';
 import BeeBirdPanel from './BeeBirdPanel';
 import styles from './Staff.module.css';
@@ -379,6 +380,9 @@ export default function Radar({ leads, signals, pipeline, contacts: savedContact
     const [states, setStates] = useState(pipeline.states);
     const [notes, setNotes] = useState(pipeline.notes);
     const [contacts, setContacts] = useState(savedContacts || {});
+    // "Find contacts": any company by name, listed here or not (same key as a lead, so a listed one shows its saved contacts)
+    const [finder, setFinder] = useState(null);
+    const findKey = q.trim() ? companyKey(q.trim()) : '';
     const [bee, setBee] = useState(savedBee || {});
     const onBee = useMemo(() => (key, sum) => setBee((b) => { const n = { ...b }; if (sum) n[key] = sum; else delete n[key]; return n; }), []);
     const [lookup, setLookup] = useState(savedLookup || { queued: [], current: null, failed: {}, paused: false });
@@ -569,7 +573,21 @@ export default function Radar({ leads, signals, pipeline, contacts: savedContact
                     <span className="sr-only">Search companies</span>
                     <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search a company…" />
                 </label>
+                <button type="button" className={styles.findBtn} disabled={!okKey(findKey)}
+                    title="Look up this company’s website, people and emails, even if it isn’t on the radar"
+                    onClick={() => setFinder({ key: findKey, company: q.trim().slice(0, 200) })}>
+                    Find contacts
+                </button>
             </div>
+            {finder && (
+                <section className={styles.finder} aria-label={`Contacts for ${finder.company}`}>
+                    <div className={styles.finderHead}>
+                        <b>{finder.company}</b>
+                        <button type="button" className={styles.linkBtn} onClick={() => setFinder(null)}>Close</button>
+                    </div>
+                    <Contacts key={finder.key} lead={finder} record={contacts[finder.key]} providers={providers} onRecord={onRecord} lookup={lookup} />
+                </section>
+            )}
             <div className={styles.types} role="group" aria-label="Where we are with the lead">
                 <span className={styles.rowLabel}>Our progress</span>
                 {PIPES.map((p) => (

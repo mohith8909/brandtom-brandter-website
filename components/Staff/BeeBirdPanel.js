@@ -229,7 +229,7 @@ export default function BeeBirdPanel({ lead, summary, me, onSummary }) {
         <div className={styles.bbPanel}>
             <div className={styles.bbTop}>
                 {head}
-                {rec.stage === 'review' && actions}
+                {actions}
             </div>
             {rec.stage === 'error' && <p className={styles.workErr} role="alert">{rec.error}</p>}
             {rec.waiting && ['approved', 'running'].includes(rec.stage) && <p className={styles.bbWait}>{WAIT[rec.waiting] || rec.waiting}</p>}
@@ -324,7 +324,6 @@ export default function BeeBirdPanel({ lead, summary, me, onSummary }) {
             </details>
             </>}
 
-            {rec.stage !== 'review' && actions}
             {err && <p className={styles.workErr} role="alert">{err}</p>}
 
             {rec.log?.length > 0 && (
@@ -349,7 +348,7 @@ function Actions({ rec, data, busy, act, me, sentAny }) {
                 )}
                 {['review', 'error', 'stopped', 'finished'].includes(rec.stage) && !sentAny && (
                     <button type="button" className={styles.bbBtnGhost} onClick={() => act('again', {}, 'Have BeeBird write the brief, emails and page again? Your edits will be replaced.')} disabled={!!busy}>
-                        {busy === 'again' ? 'Starting…' : 'Write again'}
+                        {busy === 'again' ? 'Starting…' : rec.stage === 'error' ? 'Try again' : 'Write again'}
                     </button>
                 )}
                 {['approved', 'running', 'review'].includes(rec.stage) && (
