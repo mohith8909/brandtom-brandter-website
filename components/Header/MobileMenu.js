@@ -75,7 +75,7 @@ export default function MobileMenu({ open, onClose, onOpen, menuButton, pathname
         const focusables = () => [
             menuButton.current,
             ...panel.current.querySelectorAll('a[href], button'),
-        ].filter(Boolean);
+        ].filter((el) => el && el.getClientRects().length); // (not the copies hidden at this size)
 
         const onKey = (e) => {
             if (e.key === 'Escape') {
@@ -95,8 +95,11 @@ export default function MobileMenu({ open, onClose, onOpen, menuButton, pathname
         const startW = window.innerWidth;
         const onResize = () => { if (window.innerWidth !== startW) onClose(); };
         window.addEventListener('resize', onResize);
-        // Keyboard users land in the menu they just opened, not behind it
-        const t = setTimeout(() => panel.current?.querySelector('a[href]')?.focus({ preventScroll: true }), 60);
+        // Keyboard users land in the menu they just opened, not behind it. (A tap or click
+        // leaves focus on the button: focusing the first link then would draw its keyboard
+        // outline, a box around "Home", for no reason.)
+        const byKeyboard = menuButton.current?.matches(':focus-visible');
+        const t = byKeyboard ? setTimeout(() => panel.current?.querySelector('a[href]')?.focus({ preventScroll: true }), 60) : 0;
 
         return () => {
             clearTimeout(t);
@@ -125,8 +128,10 @@ export default function MobileMenu({ open, onClose, onOpen, menuButton, pathname
         if (!open || !window.matchMedia('(pointer: coarse)').matches || prefersReducedMotion()) return undefined;
         let base = null, raf = 0, next = null;
         const clamp = (v) => Math.max(-0.5, Math.min(0.5, v));
+        // (not while the menu slides in: each tilt restyles the whole panel, which costs frames)
+        const from = performance.now() + 700;
         const onTilt = (e) => {
-            if (e.gamma == null || e.beta == null) return;
+            if (e.gamma == null || e.beta == null || performance.now() < from) return;
             if (base == null) base = e.beta; // however the phone is held when the menu opens
             next = [clamp(e.gamma / 30), clamp((e.beta - base) / 30)];
             if (!raf) raf = requestAnimationFrame(() => { raf = 0; tiltTo(...next); });
@@ -408,6 +413,18 @@ export default function MobileMenu({ open, onClose, onOpen, menuButton, pathname
                         </div>
                     </div>
                 </div>
+
+                {/* phones: the ways to reach us stay at the bottom of the menu, always in view */}
+                <div className={styles.dock}>
+                    <Link href={BRIEF_HREF} className={styles.cta} onClick={onClose}>
+                        Start a project <span aria-hidden="true">→</span>
+                    </Link>
+                    <div className={styles.quick}>
+                        <a href={CONTACT.tel} className={styles.quickLink}>Call</a>
+                        <a href={CONTACT.whatsapp} target="_blank" rel="noopener noreferrer" className={styles.quickLink}>WhatsApp</a>
+                        <a href={`mailto:${CONTACT.email}`} className={styles.quickLink}>Email</a>
+                    </div>
+                </div>
             </div>
         </div>
     );
@@ -427,6 +444,10 @@ function swingPage() {
     if (!main || prefersReducedMotion()) return () => {};
     const vw = window.innerWidth, vh = window.innerHeight;
     const phone = vw <= 600;
+    // the page moves with the menu panel: same length and curve (see .sheet in the CSS)
+    const SWING = phone
+        ? { open: '0.6s cubic-bezier(0.22, 1, 0.36, 1)', close: '0.45s cubic-bezier(0.55, 0, 0.45, 1)', closeMs: 470 }
+        : { open: '0.9s cubic-bezier(0.7, 0, 0.18, 1)', close: '0.9s cubic-bezier(0.7, 0, 0.18, 1)', closeMs: 900 };
     const pieces = [];
     for (const el of main.children) {
         if (el.tagName === 'HEADER') continue;
@@ -443,7 +464,7 @@ function swingPage() {
         t.style.transformOrigin = `${vw / 2 - r.left}px ${vh / 2 - r.top}px`;
         t.style.clipPath = `inset(${top}px 0 ${bottom}px 0 round ${one ? (phone ? 22 : 28) : 0}px)`;
         t.style.willChange = 'transform';
-        t.style.transition = 'transform 0.9s cubic-bezier(0.7, 0, 0.18, 1)';
+        t.style.transition = `transform ${SWING.open}`;
         return { t, prev };
     });
     // next frame, so the starting position is painted first
@@ -456,13 +477,13 @@ function swingPage() {
     });
     return () => {
         cancelAnimationFrame(raf);
-        for (const { t, prev } of saved) t.style.transform = prev.transform;
+        for (const { t, prev } of saved) { t.style.transition = `transform ${SWING.close}`; t.style.transform = prev.transform; }
         const restore = () => {
             clearTimeout(timer);
             pendingRestore = null;
             for (const { t, prev } of saved) Object.assign(t.style, prev);
         };
-        const timer = setTimeout(restore, 900);
+        const timer = setTimeout(restore, SWING.closeMs);
         pendingRestore = restore;
     };
 }
