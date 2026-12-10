@@ -7,7 +7,7 @@ import { prefersReducedMotion, whenIntroDone } from '../Motion/gsap';
 /*
  * Service words as physical objects.
  * After the intro they drop into the hero, bounce and pile up.
- * Mouse: grab and throw them, or push them by moving through the pile.
+ * Mouse: grab and throw them; hovering a word only lights it (it stays put, so it can be read and clicked).
  * Click (without dragging) opens the services page.
  * Scroll down: the floor opens and the pile falls into the next section;
  * scroll back to the top and the words drop in again.
@@ -15,35 +15,17 @@ import { prefersReducedMotion, whenIntroDone } from '../Motion/gsap';
  * The words render as real DOM links, so they stay crisp and accessible.
  */
 
-// wide: desktop only, so the pile stays below the headline on phones
-// large: big screens only (wide and tall), where a taller pile still clears the buttons
+// the eight services, each opening its card on the Services page
+// (ATL / BTL Promotions has no card of its own: it opens Creative Campaigns, where promotions live)
 const WORDS = [
-    { label: 'Campaigns', slug: 'creative-campaigns', tone: 'coral' },
-    { label: 'Strategy', slug: 'brand-strategy', tone: 'blue' },
-    { label: 'Ideation', slug: 'brand-strategy', tone: 'outline' },
-    { label: 'Ad Films', slug: 'content-production', tone: 'outline' },
-    { label: 'Influencer Marketing', slug: 'influencer-marketing', tone: 'lime' },
-    { label: 'In-Film Branding', slug: 'brand-communication', tone: 'magenta' },
-    { label: 'Activations', slug: 'creative-campaigns', tone: 'royal' },
-    { label: 'Events', slug: 'creative-campaigns', tone: 'coral' },
-    { label: 'Design', slug: 'graphic-design', tone: 'plum' },
-    { label: 'Digital', slug: 'digital-marketing', tone: 'royal', wide: true },
-    { label: 'Storytelling', slug: 'brand-communication', tone: 'magenta', wide: true },
-    { label: 'Copywriting', slug: 'content-copywriting', tone: 'white', wide: true },
-    { label: 'Social', slug: 'digital-marketing', tone: 'coral', wide: true },
-    { label: 'Branding', slug: 'brand-communication', tone: 'blue', wide: true },
-    { label: 'Brand Identity', slug: 'graphic-design', tone: 'outline', wide: true },
-    { label: 'Packaging', slug: 'graphic-design', tone: 'lime', wide: true },
-    { label: 'Product Launches', slug: 'creative-campaigns', tone: 'white', wide: true },
-    { label: 'Reels', slug: 'content-production', tone: 'plum', wide: true },
-    { label: 'SEO', slug: 'digital-marketing', tone: 'blue', large: true },
-    { label: 'Positioning', slug: 'brand-strategy', tone: 'white', large: true },
-    { label: 'Product Shoots', slug: 'content-production', tone: 'coral', large: true },
-    { label: 'Brand Voice', slug: 'content-copywriting', tone: 'magenta', large: true },
-    { label: 'Paid Ads', slug: 'digital-marketing', tone: 'lime', large: true },
-    { label: 'Creators', slug: 'influencer-marketing', tone: 'outline', large: true },
-    { label: 'Messaging', slug: 'content-copywriting', tone: 'royal', large: true },
-    { label: 'Big Ideas', slug: 'brand-strategy', tone: 'plum', large: true },
+    { label: 'Creative Campaigns', slug: 'creative-campaigns', tone: 'coral' },
+    { label: 'Brand Strategy', slug: 'brand-strategy', tone: 'blue' },
+    { label: 'Content & Copywriting', slug: 'content-copywriting', tone: 'magenta' },
+    { label: 'Brand Communication', slug: 'brand-communication', tone: 'royal' },
+    { label: 'Digital Marketing', slug: 'digital-marketing', tone: 'lime' },
+    { label: 'Graphic Designing', slug: 'graphic-design', tone: 'plum' },
+    { label: 'Content Production', slug: 'content-production', tone: 'white' },
+    { label: 'ATL / BTL Promotions', slug: 'creative-campaigns', tone: 'outline' },
 ];
 const TOKENS = ['coral', 'blue', 'lime', 'magenta'];
 
@@ -87,11 +69,18 @@ export default function KineticWords({ scrollTarget, className = '' }) {
             const T = 400;
             const wallOpts = { isStatic: true, friction: 0.4, restitution: 0.2 };
             let floor, left, right;
+            // the floor sits at the bottom of the first screen, not of the (taller) hero, so the pile is in full view
+            // (phones: higher, so the pile sits above the floating WhatsApp button)
+            // but never so high that the pile would cover the buttons: on a short screen it runs below the fold instead
+            let FY = H, minFloor = 0;
             const buildWalls = () => {
                 if (floor) Composite.remove(world, [floor, left, right]);
-                floor = Bodies.rectangle(W / 2, H + T / 2, W * 3, T, wallOpts);
-                left = Bodies.rectangle(-T / 2, H / 2 - 2000, T, H * 2 + 4000, wallOpts);
-                right = Bodies.rectangle(W + T / 2, H / 2 - 2000, T, H * 2 + 4000, wallOpts);
+                const visible = window.innerHeight - (el.getBoundingClientRect().top + window.scrollY) - (W <= 600 ? 88 : 16);
+                FY = Math.min(H, Math.max(visible, minFloor));
+                floor = Bodies.rectangle(W / 2, FY + T / 2, W * 3, T, wallOpts);
+                // walls a little in from the edges, so the outer words are never clipped
+                left = Bodies.rectangle(12 - T / 2, H / 2 - 2000, T, H * 2 + 4000, wallOpts);
+                right = Bodies.rectangle(W - 12 + T / 2, H / 2 - 2000, T, H * 2 + 4000, wallOpts);
                 Composite.add(world, falling ? [left, right] : [floor, left, right]);
             };
             buildWalls();
@@ -111,56 +100,75 @@ export default function KineticWords({ scrollTarget, className = '' }) {
             // Park everything off-stage until the drop
             bodies.forEach((b) => { b.node.style.transform = 'translate3d(-9999px, -9999px, 0)'; });
 
-            const placeAbove = (b, i) => {
+            const placeAbove = (b, slotX) => {
                 Matter.Sleeping.set(b, false);
-                const x = b.w / 2 + 20 + Math.random() * Math.max(1, W - b.w - 40);
-                Body.setPosition(b, { x, y: -b.h - 60 - i * 70 });
+                const x = Math.min(W - b.w / 2 - 20, Math.max(b.w / 2 + 20, slotX ?? b.w / 2 + 20 + Math.random() * Math.max(1, W - b.w - 40)));
+                Body.setPosition(b, { x, y: -b.h - 60 });
                 Body.setVelocity(b, { x: (Math.random() - 0.5) * 4, y: 0 });
-                Body.setAngle(b, (Math.random() - 0.5) * 0.8);
-                Body.setAngularVelocity(b, (Math.random() - 0.5) * 0.08);
+                const word = b.node.dataset.body !== 'hex';   // words fall nearly level; hexagons spin
+                Body.setAngle(b, (Math.random() - 0.5) * (word ? 0.12 : 0.8));
+                Body.setAngularVelocity(b, (Math.random() - 0.5) * (word ? 0.01 : 0.08));
             };
 
-            // How many words fit: as many as fill about a third of the free space between the hero's
-            // subtitle and buttons and the bottom of the stage (a tumbled pile packs loosely), so
-            // the pile never climbs over the buttons, whatever the screen size. The hexagons
-            // always fall; words join in list order.
-            const FILL = 0.3;
+            // Every service falls, then three hexagons as accents
             const pick = () => {
-                const ceiling = document.querySelector('[data-pile-ceiling]');
-                const top = el.getBoundingClientRect().top;
-                const band = ceiling ? H - (ceiling.getBoundingClientRect().bottom - top) - 24 : H * 0.3;
-                let budget = Math.max(0, W * band * FILL);
-                const order = [...bodies.filter((b) => b.node.dataset.body === 'hex'), ...bodies.filter((b) => b.node.dataset.body !== 'hex')];
-                let words = 0;
-                for (const b of order) {
-                    const area = b.w * b.h;
-                    const isWord = b.node.dataset.body !== 'hex';
-                    // at least a handful of words, even on a very short screen
-                    b.off = isWord && words >= 6 && area > budget;
-                    if (!b.off) { budget -= area; if (isWord) words++; }
-                }
-                return order.filter((b) => !b.off);
+                let hexes = 0;
+                bodies.forEach((b) => { b.off = b.node.dataset.body === 'hex' && ++hexes > 3; });
+                return bodies.filter((b) => !b.off);
             };
 
+            let timers = [];
             const drop = () => {
+                // a drop still in progress (scrolled away and back quickly) must not add words twice
+                timers.forEach(clearTimeout);
+                timers = [];
                 dropped = true;
                 wake();
-                if (falling) Composite.add(world, floor);   // close the floor again
-                falling = false;
                 const on = pick();
+                // room the pile needs below the hero's buttons (a tumbled pile fills about 60% of its band)
+                const ceiling = document.querySelector('[data-pile-ceiling]');
+                const area = on.reduce((sum, b) => sum + b.w * b.h, 0);
+                minFloor = ceiling ? ceiling.getBoundingClientRect().bottom - el.getBoundingClientRect().top + 24 + area / (W * 0.6) : 0;
+                falling = false;
+                buildWalls();   // closes the floor again, at the right height
                 bodies.forEach((b) => {
                     if (!b.off) return;
                     if (Composite.get(world, b.id, 'body')) Composite.remove(world, b);
                     b.node.style.visibility = 'hidden';
                 });
-                on.forEach((b, i) => {
+                // Choreography: the services fall one beat apart from evenly spread spots, the middle
+                // ones first and then outwards, so the pile builds from the centre; the hexagons
+                // follow as accents and settle into the gaps
+                const words = on.filter((b) => b.node.dataset.body !== 'hex');
+                const hexes = on.filter((b) => b.node.dataset.body === 'hex');
+                const n = words.length;
+                const edge = W * 0.08;   // clear of the side walls, so the outer words land flat instead of leaning
+                const seq = words.map((b, i) => ({ b, x: edge + ((W - 2 * edge) * (i + 0.5)) / n + (Math.random() - 0.5) * 30, d: Math.abs(i - (n - 1) / 2) }))
+                    .sort((a, b) => a.d - b.d)
+                    .concat(hexes.map((b) => ({ b, x: null })));
+                seq.forEach(({ b, x }, i) => {
+                    b.landed = false;
                     b.node.style.visibility = '';
-                    placeAbove(b, i);
-                    if (!Composite.get(world, b.id, 'body')) {
-                        setTimeout(() => { if (!disposed && !b.off) Composite.add(world, b); }, i * 90);
-                    }
+                    if (Composite.get(world, b.id, 'body')) Composite.remove(world, b);
+                    Body.setPosition(b, { x: -999, y: -999 });   // parked until its beat
+                    b.shown = '';
+                    timers.push(setTimeout(() => {
+                        if (disposed || b.off) return;
+                        placeAbove(b, x);
+                        Composite.add(world, b);
+                        wake();
+                    }, i < n ? i * 150 : n * 150 + (i - n) * 70));
                 });
             };
+
+            // Words always read: they may tilt about 14° each way, never tumble onto their side or upside down
+            const TILT = 0.25;
+            Events.on(engine, 'afterUpdate', () => {
+                for (const b of bodies) {
+                    if (b.node.dataset.body === 'hex' || b.isSleeping) continue;
+                    if (Math.abs(b.angle) > TILT) { Body.setAngle(b, Math.sign(b.angle) * TILT); Body.setAngularVelocity(b, 0); }
+                }
+            });
 
             // A word that lands hard splashes the water behind it (HeroGlass listens for bb:splash).
             // Only real impacts count, so a resting pile does not fizz.
@@ -171,6 +179,8 @@ export default function KineticWords({ scrollTarget, className = '' }) {
                 splashBudget = Math.min(14, splashBudget + ((now - splashClock) / 1000) * 14);   // at most ~14 a second
                 splashClock = now;
                 for (const { bodyA, bodyB, collision } of pairs) {
+                    // touch screens have no hover: each word shows its colour as it first lands
+                    if (!fine) for (const b of [bodyA, bodyB]) if (b.node && b.node.dataset.body !== 'hex' && !b.landed) light(b.node);
                     const rel = { x: bodyA.velocity.x - bodyB.velocity.x, y: bodyA.velocity.y - bodyB.velocity.y };
                     const speed = Math.abs(rel.x * collision.normal.x + rel.y * collision.normal.y);
                     if (speed < 3.5 || splashBudget < 1) continue;
@@ -185,6 +195,13 @@ export default function KineticWords({ scrollTarget, className = '' }) {
                     }));
                 }
             });
+
+            const light = (node) => {
+                const b = bodies.find((x) => x.node === node);
+                if (b) b.landed = true;
+                node.classList.add(styles.lit);
+                setTimeout(() => node.classList.remove(styles.lit), 700);
+            };
 
             // Drag & throw (mouse only, so touch devices keep normal scrolling)
             let mouseConstraint;
@@ -202,7 +219,11 @@ export default function KineticWords({ scrollTarget, className = '' }) {
             }
 
             // A click opens services; a drag must not
-            const onDown = (e) => { downAt = { x: e.clientX, y: e.clientY, t: performance.now() }; dragMoved = false; wake(); };
+            const onDown = (e) => {
+                downAt = { x: e.clientX, y: e.clientY, t: performance.now() }; dragMoved = false; wake();
+                const pill = e.pointerType === 'touch' && e.target.closest('[data-body="pill"]');
+                if (pill) light(pill);
+            };
             const onMoveDrag = (e) => {
                 if (downAt && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 6) dragMoved = true;
             };
@@ -216,18 +237,6 @@ export default function KineticWords({ scrollTarget, className = '' }) {
             el.addEventListener('pointerdown', onDown);
             window.addEventListener('pointermove', onMoveDrag);
             el.addEventListener('click', onClick);
-
-            // Moving the cursor through the pile shoves the words it passes
-            const cursor = { x: -9999, y: -9999, vx: 0, vy: 0 };
-            const onMove = (e) => {
-                const r = el.getBoundingClientRect();
-                const x = e.clientX - r.left, y = e.clientY - r.top;
-                cursor.vx = x - cursor.x; cursor.vy = y - cursor.y;
-                cursor.x = x; cursor.y = y;
-                // only a cursor near the pile can move it
-                if (y > -60 && y < H + 60) wake();
-            };
-            if (fine) window.addEventListener('mousemove', onMove);
 
             // Phone tilt rolls the pile (Android and others that allow it without a prompt)
             const onTilt = (e) => {
@@ -269,7 +278,7 @@ export default function KineticWords({ scrollTarget, className = '' }) {
                 return true;
             };
             // The loop runs only while the words are on screen, dropped and moving; otherwise it
-            // stops altogether, and wake() restarts it (a drop, the cursor near the pile, a drag,
+            // stops altogether, and wake() restarts it (a drop, a press on a word, a drag,
             // scrolling, a tilt or a resize). (Hidden tabs need no check: the browser pauses
             // the loop there by itself, and a page that only reports itself hidden would freeze.)
             const tick = (now) => {
@@ -282,22 +291,6 @@ export default function KineticWords({ scrollTarget, className = '' }) {
                 // Open the floor: removing it (not making it a sensor) also releases words already resting on it
                 if (!falling && sp > 0.33) { falling = true; Composite.remove(world, floor); }
                 else if (falling && sp < 0.02) drop();
-
-                if (fine && !mouseConstraint?.body) {
-                    const speed = Math.hypot(cursor.vx, cursor.vy);
-                    if (speed > 1) {
-                        for (const b of bodies) {
-                            const dx = b.position.x - cursor.x, dy = b.position.y - cursor.y;
-                            const reach = Math.max(b.w, b.h) / 2 + 40;
-                            const d = Math.hypot(dx, dy);
-                            if (d < reach) {
-                                const f = 0.0009 * b.mass * Math.min(speed, 40);
-                                Body.applyForce(b, b.position, { x: (cursor.vx / speed) * f, y: (cursor.vy / speed) * f - 0.0004 * b.mass });
-                            }
-                        }
-                    }
-                    cursor.vx *= 0.5; cursor.vy *= 0.5;
-                }
 
                 // Words that fell well out of view stop simulating until the next drop
                 if (falling) bodies.forEach((b) => { if (b.position.y > H + 600 && !b.isSleeping) Matter.Sleeping.set(b, true); });
@@ -335,6 +328,7 @@ export default function KineticWords({ scrollTarget, className = '' }) {
 
             return () => {
                 disposed = true;
+                timers.forEach(clearTimeout);
                 cancelAnimationFrame(raf);
                 cancelIntro();
                 ro.disconnect();
@@ -342,7 +336,6 @@ export default function KineticWords({ scrollTarget, className = '' }) {
                 el.removeEventListener('pointerdown', onDown);
                 window.removeEventListener('pointermove', onMoveDrag);
                 el.removeEventListener('click', onClick);
-                window.removeEventListener('mousemove', onMove);
                 window.removeEventListener('deviceorientation', onTilt);
                 window.removeEventListener('scroll', onScroll);
                 if (mouseConstraint) Mouse.clearSourceEvents(mouseConstraint.mouse);
@@ -365,7 +358,7 @@ export default function KineticWords({ scrollTarget, className = '' }) {
                     data-body="pill"
                     draggable={false}
                     tabIndex={-1}
-                    className={`${styles.pill} ${styles[w.tone]} ${w.wide ? styles.wideOnly : ''} ${w.large ? styles.largeOnly : ''}`}
+                    className={`${styles.pill} ${styles[w.tone]}`}
                 >
                     {w.label}
                 </a>

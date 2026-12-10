@@ -47,9 +47,22 @@
     line-height: 1;
     padding: 0.56em 1.05em 0.6em;
     border-radius: 999px;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
-    transition: filter 0.25s ease, box-shadow 0.25s ease;
+    /* quiet dark glass at rest, so the headline leads; each word takes its service colour on hover */
+    background: rgba(18, 18, 26, 0.72);
+    color: #fff;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16), 0 10px 30px rgba(0, 0, 0, 0.35);
+    transition: background-color 0.25s ease, color 0.25s ease, box-shadow 0.25s ease, translate 0.2s ease;
     -webkit-user-drag: none;
+}
+
+/* touch screens: the colour a word flashes as it lands (or is tapped) fades out slowly */
+@media (hover: none) {
+    .pill { transition-duration: 0.9s, 0.9s, 0.25s, 0.2s; }
+}
+
+/* phones: a size smaller, so eight service names fit side by side */
+@media (max-width: 600px) {
+    .pill { font-size: 0.8rem; }
 }
 
 .live .pill {
@@ -61,9 +74,10 @@
     cursor: grabbing;
 }
 
-.pill:hover {
-    filter: brightness(1.08) saturate(1.1);
-    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+.pill:hover,
+.pill:focus-visible {
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+    translate: 0 -3px;   /* a small lift (the physics owns transform, so this uses translate) */
 }
 
 .pill:focus-visible {
@@ -71,19 +85,15 @@
     outline-offset: 3px;
 }
 
-/* Colour by meaning, with readable text on every fill */
-.coral { background: var(--c-coral); color: var(--c-ink); }
-.blue { background: var(--c-blue); color: var(--c-ink); }
-.lime { background: var(--c-lime); color: var(--c-ink); }
-.magenta { background: var(--c-magenta); color: #fff; }
-.plum { background: var(--c-plum); color: #fff; }
-.royal { background: var(--c-royal); color: #fff; }
-.white { background: var(--c-paper); color: var(--c-ink); }
-.outline {
-    background: rgba(10, 10, 15, 0.72);
-    color: #fff;
-    box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.75), 0 10px 30px rgba(0, 0, 0, 0.35);
-}
+/* the service colour, on hover or keyboard focus, with readable text on every fill */
+.pill.coral:is(:hover, :focus-visible, .lit) { background: var(--c-coral); color: var(--c-ink); }
+.pill.blue:is(:hover, :focus-visible, .lit) { background: var(--c-blue); color: var(--c-ink); }
+.pill.lime:is(:hover, :focus-visible, .lit) { background: var(--c-lime); color: var(--c-ink); }
+.pill.magenta:is(:hover, :focus-visible, .lit) { background: var(--c-magenta); color: #fff; }
+.pill.plum:is(:hover, :focus-visible, .lit) { background: var(--c-plum); color: #fff; }
+.pill.royal:is(:hover, :focus-visible, .lit) { background: var(--c-royal); color: #fff; }
+.pill.white:is(:hover, :focus-visible, .lit) { background: var(--c-paper); color: var(--c-ink); }
+.pill.outline:is(:hover, :focus-visible, .lit) { box-shadow: inset 0 0 0 2px #fff, 0 16px 40px rgba(0, 0, 0, 0.45); }
 
 /* Hexagon tokens (pointy-top, matching the physics body) */
 .hex {
@@ -99,26 +109,9 @@
 .hex.lime { background: linear-gradient(160deg, #b5ea79, var(--c-lime)); }
 .hex.magenta { background: linear-gradient(160deg, #d0559b, var(--c-magenta)); }
 
-/* The still pile (before the physics starts, or with reduced motion): fewer words on
-   small screens so it stays below the headline. Live, the script picks how many fall. */
 @media (max-width: 900px) {
-    .stage:not(.live) .wideOnly {
-        display: none;
-    }
-
     .stage {
         padding-bottom: 70px;
         gap: 8px;
-    }
-}
-
-/* the extra words only where the screen is big enough (still pile only) */
-.stage:not(.live) .largeOnly {
-    display: none;
-}
-
-@media (min-width: 1200px) and (min-height: 800px) {
-    .stage:not(.live) .largeOnly {
-        display: inline-flex;
     }
 }
