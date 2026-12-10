@@ -32,6 +32,9 @@ const CRAFT = [
     return { slug, short, k, name: svc.name || short, blurb: svc.blurb, includes: svc.includes || [], color: svc.color };
 });
 
+// each panel's colour as drawn (morphScene's PETAL_COLORS, then the middle cell), for its tag
+const PANEL_COLORS = ['#ae2a73', '#00a3ea', '#792784', '#8fd73a', '#3169c9', '#00a3ea', '#ff3325'];
+
 const T_END = 12;
 const STEPS = [
     { at: 0, n: '01', name: 'Spark', line: 'Every brand starts with one idea.', sub: 'Bring us yours, however small it looks.', pos: 'mid' },
@@ -149,7 +152,10 @@ export default function GlassStory() {
             if (i === lit) return;
             lit = i;
             dots.forEach((d, k) => { d.classList.toggle(styles.dotOn, k <= i); d.toggleAttribute('aria-current', k === i); });
+            // at the last part there is nothing left to skip (its own button leads on)
+            skipEl?.classList.toggle(styles.skipGone, i === STEPS.length - 1);
         };
+        const skipEl = q(`.${styles.skip}`)[0];
         // the service links follow Craft's panels (written only when something changed)
         const panelsEl = q(`.${styles.panels}`)[0];
         const panelLinks = q(`.${styles.panel}`);
@@ -175,8 +181,36 @@ export default function GlassStory() {
         // hovering a panel lights it up and shows that service's details under the words
         const cards = q(`.${styles.svcCard}`);
         const showCard = (k) => cards.forEach((c) => c.classList.toggle(styles.svcOn, Number(c.dataset.k) === k));
-        const onPanelOver = (e) => { const k = panelOf(e); scene?.setHover?.(k); showCard(k); };
-        const onPanelOut = (e) => { if (!panelsEl.contains(e.relatedTarget)) { scene?.setHover?.(-1); showCard(-1); } };
+        const onPanelOver = (e) => { if (e.pointerType === 'touch' || picked >= 0) return; const k = panelOf(e); scene?.setHover?.(k); showCard(k); };
+        const onPanelOut = (e) => { if (e.pointerType === 'touch' || picked >= 0) return; if (!panelsEl?.contains(e.relatedTarget)) { scene?.setHover?.(-1); showCard(-1); } };
+        // Touch screens have no hover: the first tap on a panel (or its tag) picks that service,
+        // lighting its panel and showing it under the words; a second tap opens its page
+        const chips = q(`.${styles.svcChip}`);
+        const infos = q(`.${styles.svcInfoLine}`);
+        const touchUI = window.matchMedia('(hover: none), (max-aspect-ratio: 1/1)');
+        let picked = -1;
+        const pick = (k) => {
+            if (k === picked) return;
+            picked = k;
+            scene?.setHover?.(k);
+            chips.forEach((c) => c.classList.toggle(styles.svcChipOn, Number(c.dataset.k) === k));
+            infos.forEach((p) => p.classList.toggle(styles.svcInfoOn, Number(p.dataset.k) === k));
+        };
+        const onPanelTap = (e) => {
+            if (!touchUI.matches) return;
+            const k = panelOf(e);
+            if (k >= 0 && k !== picked) { e.preventDefault(); pick(k); }
+        };
+        const onChipTap = (e) => {
+            const c = e.target.closest?.(`.${styles.svcChip}`);
+            if (!c) return;
+            const k = Number(c.dataset.k);
+            if (k === picked) panelLinks.find((a) => Number(a.dataset.k) === k)?.click();
+            else pick(k);
+        };
+        const chipsEl = q(`.${styles.svcChips}`)[0];
+        panelsEl?.addEventListener('click', onPanelTap);
+        chipsEl?.addEventListener('click', onChipTap);
         panelsEl?.addEventListener('pointerover', onPanelOver);
         panelsEl?.addEventListener('pointerout', onPanelOut);
         panelsEl?.addEventListener('focusin', onPanelOver);
@@ -185,6 +219,7 @@ export default function GlassStory() {
         const onFrame = (T) => {
             tl.time(T, false);
             if (MORPH) placePanels();
+            if (picked >= 0 && (T < 5.6 || T > 7.0)) pick(-1);   // a pick lasts while Craft is on screen
             light(T);
             setCine(THREE && T > 6.8 && T < 10.1 && !!st?.isActive);
             gsap.set(bar, { scaleX: T / T_END });
@@ -300,6 +335,26 @@ export default function GlassStory() {
                     const r = n.getBoundingClientRect();
                     return { x: r.right - box.left + 16, y: r.top + r.height / 2 - box.top };
                 }));
+                // On phones the shapes go in the free band between the header and the words.
+                // (Measured as if the address bar were hidden, so the shapes stay put when it slides.)
+                const head = document.querySelector('header')?.getBoundingClientRect().bottom || 0;
+                el.style.setProperty('--head', `${Math.round(head)}px`);
+                const H = el.clientHeight, W = el.clientWidth;
+                const lift = Math.max(0, H - window.innerHeight);
+                const copyEl = q(`.${styles.copy}`)[0], barEl = q(`.${styles.bar}`)[0];
+                let bottom = 0, craft = 0;
+                if (W < H && copyEl) {
+                    // Craft's words (with its tags) and Impact's (with its button) run higher, but
+                    // their pictures are smaller: Impact's logo shrinks, and Craft's cluster rises
+                    const topOf = (i) => copyEl.offsetTop + q(`.${styles.step}`)[i].offsetTop + lift;
+                    const tops = STEPS.map((s, i) => (s.services || s.cta ? Infinity : topOf(i)));
+                    bottom = Math.min(...tops) - 22;
+                    const ci = STEPS.findIndex((s) => s.services);
+                    if (ci >= 0) craft = topOf(ci) - 18;
+                } else if (H < 520 && barEl) {
+                    bottom = barEl.offsetTop + lift - 14;
+                }
+                scene.setBand?.(bottom ? { top: head + 10, bottom, craft } : null);
             };
             measureRef = measure;
             measure();
@@ -358,6 +413,8 @@ export default function GlassStory() {
             panelsEl?.removeEventListener('pointerout', onPanelOut);
             panelsEl?.removeEventListener('focusin', onPanelOver);
             panelsEl?.removeEventListener('focusout', onPanelOut);
+            panelsEl?.removeEventListener('click', onPanelTap);
+            chipsEl?.removeEventListener('click', onChipTap);
             stepper?.destroy();
             ScrollTrigger.removeEventListener('refreshInit', onRefreshInit);
             ScrollTrigger.removeEventListener('refresh', onRefreshed);
@@ -420,7 +477,27 @@ export default function GlassStory() {
                                         <span key={i}><span className={styles.mask}><span className={styles.word}>{w}</span></span>{' '}</span>
                                     ))}
                             </p>
-                            <p className={`${styles.sub} ${styles.fade}`} aria-hidden="true">{s.sub}</p>
+                            <p className={`${styles.sub} ${styles.fade} ${s.services && MORPH ? styles.subCraft : ''}`} aria-hidden="true">{s.sub}</p>
+                            {s.services && MORPH && (
+                                // touch screens: the services as tags; the first tap shows one, the second opens it
+                                <div className={`${styles.svcTap} ${styles.fade}`}>
+                                    <div className={styles.svcChips}>
+                                        {CRAFT.map((c) => (
+                                            <button key={c.slug} type="button" className={styles.svcChip} data-k={c.k}
+                                                style={{ '--svc': PANEL_COLORS[c.k] }} tabIndex={-1} aria-hidden="true">{c.short}</button>
+                                        ))}
+                                    </div>
+                                    <div className={styles.svcInfo} aria-hidden="true">
+                                        <p className={`${styles.svcInfoLine} ${styles.svcInfoOn}`} data-k="-1">Tap a service, or its panel, to see it.</p>
+                                        {CRAFT.map((c) => (
+                                            <p key={c.slug} className={styles.svcInfoLine} data-k={c.k}>
+                                                <strong>{c.name}</strong>{c.blurb ? `. ${c.blurb}.` : ''}{' '}
+                                                <Link href={serviceHref(c.slug)} tabIndex={-1}>Open <span>→</span></Link>
+                                            </p>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
                             {s.services && MORPH && (
                                 <div className={styles.svcCards} aria-hidden="true">
                                     {CRAFT.map((c) => (

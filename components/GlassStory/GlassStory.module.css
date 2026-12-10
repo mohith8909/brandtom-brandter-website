@@ -204,6 +204,12 @@
     cursor: pointer;
 }
 
+.dot::after {
+    content: '';
+    position: absolute;
+    inset: -6px;
+}
+
 .dot::before {
     content: '';
     position: absolute;
@@ -346,6 +352,12 @@
     cursor: pointer;
     transition: color 0.25s ease, border-color 0.25s ease, background-color 0.25s ease,
         bottom 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.skipGone {
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.3s ease, visibility 0s 0.3s;
 }
 
 .skip:hover,
@@ -600,6 +612,97 @@
     .svcCards { display: none; }
 }
 
+/* Touch screens: the services as tags under Craft's words, in place of its line of text */
+.svcTap {
+    display: none;
+}
+
+@media (max-aspect-ratio: 1/1), (hover: none) {
+    .subCraft { display: none; }
+    .svcTap { display: block; margin-top: 14px; }
+    /* the panels keep their icons; the tags carry the names (the middle cell keeps its own) */
+    .panel:not(.panelCore) .panelLabel { display: none; }
+    .panelCore { font-size: clamp(10px, calc(var(--r, 60px) * 0.2), 15px); }
+}
+
+.svcChips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    pointer-events: auto;
+}
+
+.svcChip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    padding: 4px 11px;
+    border-radius: 100px;
+    border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+    background: transparent;
+    color: inherit;
+    font-family: var(--font-primary);
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+}
+
+.svcChip::before {
+    content: '';
+    width: 8px;
+    height: 9px;
+    background: var(--svc, var(--c-coral));
+    clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+}
+
+.svcChipOn {
+    border-color: var(--svc, var(--c-coral));
+    background: color-mix(in srgb, var(--svc, var(--c-coral)) 12%, transparent);
+}
+
+/* one line about the picked service, in a fixed space so the words above never move */
+.svcInfo {
+    position: relative;
+    height: 2.9em;
+    margin-top: 10px;
+    font-family: var(--font-primary);
+    font-size: 0.86rem;
+    line-height: 1.45;
+}
+
+.svcInfoLine {
+    position: absolute;
+    inset: 0 0 auto 0;
+    margin: 0;
+    color: color-mix(in srgb, currentColor 66%, transparent);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(6px);
+    transition: opacity 0.25s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s 0.3s;
+}
+
+.svcInfoLine strong {
+    color: currentColor;
+    font-weight: 700;
+}
+
+.svcInfoLine a {
+    pointer-events: auto;
+    color: inherit;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.svcInfoOn {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    transition: opacity 0.25s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 /* ---------- Still version (reduced motion): six frames down the page ---------- */
 .still {
     background: var(--c-paper);
@@ -648,4 +751,25 @@
 .stillServices a:hover,
 .stillServices a:focus-visible {
     border-color: currentColor;
+}
+
+/* A phone on its side: the header takes a big share of the height, so the words start below it
+   and come a size smaller (--head is the header's bottom edge, measured by the page) */
+@media (min-aspect-ratio: 1/1) and (max-height: 520px) {
+    .copy {
+        top: calc(var(--head, 84px) + 6px);
+        bottom: calc(58px + var(--chrome));
+    }
+    .meta { margin-bottom: 10px; gap: 10px; }
+    .num { width: 34px; height: 39px; font-size: 0.72rem; }
+    .line { font-size: clamp(1.5rem, 7.5vh, 2.3rem); }
+    .sub { margin-top: 10px; font-size: 0.86rem; line-height: 1.45; }
+    .cta { margin-top: 14px; padding: 11px 22px; }
+    .svcCards { display: none; }
+    .svcTap { margin-top: 10px; }
+    .svcChips { gap: 5px; }
+    .svcChip { min-height: 26px; font-size: 0.7rem; padding: 2px 8px; gap: 5px; }
+    .svcInfo { margin-top: 6px; font-size: 0.8rem; }
+    .bar { bottom: calc(26px + var(--chrome)); }
+    .skip { bottom: calc(12px + var(--chrome)); }
 }

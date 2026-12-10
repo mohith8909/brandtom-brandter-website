@@ -260,6 +260,10 @@ export function createMorphScene(canvas, { onFrame } = {}) {
     headPath.closePath();
 
     let W = 1, H = 1, dpr = 1, tall = false, lastW = 0, lastH = 0;
+    // the free band between the header and the words (CSS px from the top), set by the page;
+    // used on phones, where both crowd the stage
+    let band = null;
+    let cy0 = 0, craftLift = 0;   // the stage's resting centre, and how far it rises for Craft
     let cx = 0, cy = 0, u = 1;            // stage centre and unit, CSS px
     let T = 0, target = 0, edge = 0;
     let raf = 0, active = false, dead = false, last = performance.now(), drawMs = 0, drawnAt = 0;
@@ -279,15 +283,34 @@ export function createMorphScene(canvas, { onFrame } = {}) {
         lastW = W; lastH = H;
         canvas.width = cw;
         canvas.height = ch;
-        if (tall) { cx = W * 0.5; cy = H * 0.33; u = Math.min(W * 0.44, H * 0.245); }   // clear of the header above, the words below
-        else {
+        layout();
+    };
+    // Where the stage sits. The shapes reach about one stage unit above and below its centre,
+    // so on phones the stage is centred in the free band and sized to fill it
+    const layout = () => {
+        const b = band && band.bottom - band.top > 80 ? band : null;
+        if (tall) {
+            if (b) { cx = W * 0.5; cy = (b.top + b.bottom) / 2; u = Math.min(W * 0.44, (b.bottom - b.top) * 0.47); }
+            else { cx = W * 0.5; cy = H * 0.33; u = Math.min(W * 0.44, H * 0.245); }   // clear of the header above, the words below
+            // Craft's words (with the service tags) run higher than the others: its compact
+            // cluster (about 0.62 units each way) rises to clear them, never into the header
+            craftLift = 0;
+            if (b && b.craft) {
+                const want = Math.max(b.top + 0.62 * u, Math.min(cy, b.craft - 0.62 * u));
+                craftLift = want - cy;
+            }
+        } else {
             // the stage takes the width the words leave free (they end at 6vw + min(38vw, 560px)),
             // so on wide screens it grows instead of floating small on the right
             const words = W * 0.06 + Math.min(W * 0.38, 560);
             const free = W - words;
             u = Math.min(free * 0.48, H * 0.47);
             cx = words + free * 0.5; cy = H * 0.5;
+            // a phone on its side: the header and the progress bar take a large share of the height
+            if (b && H < 520) { cy = (b.top + b.bottom) / 2; u = Math.min(free * 0.48, (b.bottom - b.top) * 0.5); }
         }
+        cy0 = cy;
+        latticeKey = '';
         draw(performance.now());
     };
 
@@ -429,7 +452,9 @@ export function createMorphScene(canvas, { onFrame } = {}) {
     const chartGeo = () => {
         // (kept inside the stage: the last column ends just under one stage unit right of centre)
         const cr = 0.046;
-        return { cr, cdx: Math.sqrt(3) * cr * 1.18, cdy: cr * 2.14, x0: tall ? 0.36 : 0.44, base: tall ? 0.6 : 0.62 };
+        // (phones: a size smaller and further in, clear of the screen's edge and the logo)
+        const c = tall ? 0.04 : cr;
+        return { cr: c, cdx: Math.sqrt(3) * c * 1.18, cdy: c * 2.14, x0: tall ? 0.33 : 0.44, base: tall ? 0.56 : 0.62 };
     };
     // the honeycomb running on to the screen's edges (Strategy), at story time t
     const drawLattice = (t, A) => {
@@ -643,6 +668,8 @@ export function createMorphScene(canvas, { onFrame } = {}) {
         const t0 = performance.now();
         const sec = now / 1000;
         const t = T;
+        // (the whole picture drifts up into Craft and back down after it, as one camera move)
+        cy = cy0 + (craftLift ? craftLift * io(seg(t, 5.25, 5.95)) * (1 - io(seg(t, 6.95, 7.6))) : 0);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         const px = Math.max(1, u / 260);        // a hairline that scales a little with the stage
 
@@ -864,6 +891,12 @@ export function createMorphScene(canvas, { onFrame } = {}) {
 
     return {
         setTarget: (t) => { target = Math.max(0, Math.min(12, t)); wake(); },
+        setBand: (b) => {
+            const same = band && b && Math.abs(band.top - b.top) < 1 && Math.abs(band.bottom - b.bottom) < 1
+                && Math.abs((band.craft || 0) - (b.craft || 0)) < 1;
+            if (same || (!band && !b)) return;
+            band = b; layout();
+        },
         setAnchors: (a) => { anchors = a || []; if (!raf) draw(performance.now()); },
         setEdge: (px) => { edge = Math.max(0, px); if (!raf) draw(performance.now()); },
         jump: (t) => { target = T = Math.max(0, Math.min(12, t)); draw(performance.now()); onFrame?.(T); },
