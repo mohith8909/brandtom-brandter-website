@@ -32,7 +32,9 @@ export default function SpotlightCard({ children, color = 'var(--c-coral)', size
 
     useEffect(() => {
         const el = root.current;
-        if (!el) return undefined;
+        // held here, not read from the refs each frame: React clears refs on unmount before this cleanup runs
+        const lightEl = light.current, edgeEl = edge.current;
+        if (!el || !lightEl || !edgeEl) return undefined;
         const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         const fill = falloff(color, 0.7);
         const rim = falloff(color, 1);
@@ -44,10 +46,10 @@ export default function SpotlightCard({ children, color = 'var(--c-coral)', size
 
         const paint = () => {
             const s = size * (1 + 0.15 * state.pressed);
-            light.current.style.background = `radial-gradient(circle ${s.toFixed(0)}px at ${state.x.toFixed(1)}px ${state.y.toFixed(1)}px, ${fill})`;
-            edge.current.style.background = `radial-gradient(circle ${(s * 0.6).toFixed(0)}px at ${state.x.toFixed(1)}px ${state.y.toFixed(1)}px, ${rim})`;
-            light.current.style.opacity = String(Math.min(1, state.presence * intensity * (1 + 0.6 * state.pressed)));
-            edge.current.style.opacity = String(Math.min(1, state.presence * edgeGlow));
+            lightEl.style.background = `radial-gradient(circle ${s.toFixed(0)}px at ${state.x.toFixed(1)}px ${state.y.toFixed(1)}px, ${fill})`;
+            edgeEl.style.background = `radial-gradient(circle ${(s * 0.6).toFixed(0)}px at ${state.x.toFixed(1)}px ${state.y.toFixed(1)}px, ${rim})`;
+            lightEl.style.opacity = String(Math.min(1, state.presence * intensity * (1 + 0.6 * state.pressed)));
+            edgeEl.style.opacity = String(Math.min(1, state.presence * edgeGlow));
         };
 
         const tick = (now) => {
