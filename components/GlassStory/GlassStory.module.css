@@ -5,10 +5,25 @@
 
 .story {
     position: relative;
+    /* Phones grow and shrink the visible screen as the browser's address bar slides away and back.
+       The story takes the tallest size, so no strip of page shows beneath it when the bar hides,
+       and --chrome (the part the bar covers right now) lifts the captions, dots and skip button
+       so they stay in view when it shows */
     height: 100vh;
-    height: 100svh;
+    height: 100lvh;
+    --chrome: 0px;
     overflow: hidden;
     background: var(--c-ink);
+}
+
+@supports (height: 100dvh) {
+    .story { --chrome: calc(100lvh - 100dvh); }
+}
+
+/* the bar settles in one step, so the lifted parts glide to their new place instead of jumping */
+.copy,
+.bar {
+    transition: bottom 0.3s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .canvas {
@@ -30,7 +45,7 @@
     position: absolute;
     left: 6vw;
     top: 0;
-    bottom: 0;
+    bottom: var(--chrome);
     width: min(38vw, 560px);
     pointer-events: none;
 }
@@ -162,7 +177,7 @@
     position: absolute;
     left: 6vw;
     right: calc(6vw + 150px); /* the skip button sits at its end */
-    bottom: 34px;
+    bottom: calc(34px + var(--chrome));
     height: 2px;
     background: rgba(255, 255, 255, 0.1);
     border-radius: 2px;
@@ -244,7 +259,7 @@
         width: auto;
         top: auto;
         height: 38vh;
-        bottom: 80px; /* clear of the part dots and the skip button */
+        bottom: calc(80px + var(--chrome)); /* clear of the part dots and the skip button */
     }
 
     .high, .mid, .low {
@@ -268,7 +283,7 @@
     .bar {
         left: 22px;
         right: 118px;
-        bottom: 28px;
+        bottom: calc(28px + var(--chrome));
     }
 }
 
@@ -313,7 +328,7 @@
 .skip {
     position: absolute;
     right: 6vw;
-    bottom: 20px;
+    bottom: calc(20px + var(--chrome));
     display: inline-flex;
     align-items: center;
     gap: 8px;
@@ -329,7 +344,8 @@
     font-weight: 600;
     letter-spacing: 0.06em;
     cursor: pointer;
-    transition: color 0.25s ease, border-color 0.25s ease, background-color 0.25s ease;
+    transition: color 0.25s ease, border-color 0.25s ease, background-color 0.25s ease,
+        bottom 0.3s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .skip:hover,
@@ -347,7 +363,7 @@
 @media (max-aspect-ratio: 1/1) {
     .skip {
         right: 22px;
-        bottom: 13px;
+        bottom: calc(13px + var(--chrome));
         padding: 7px 13px;
         font-size: 0.74rem;
     }

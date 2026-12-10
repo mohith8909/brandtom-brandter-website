@@ -259,7 +259,7 @@ export function createMorphScene(canvas, { onFrame } = {}) {
     for (let k = 2; k < MARK_HEAD.length; k += 2) headPath.lineTo(MARK_HEAD[k], MARK_HEAD[k + 1]);
     headPath.closePath();
 
-    let W = 1, H = 1, dpr = 1, tall = false;
+    let W = 1, H = 1, dpr = 1, tall = false, lastW = 0, lastH = 0;
     let cx = 0, cy = 0, u = 1;            // stage centre and unit, CSS px
     let T = 0, target = 0, edge = 0;
     let raf = 0, active = false, dead = false, last = performance.now(), drawMs = 0, drawnAt = 0;
@@ -272,8 +272,13 @@ export function createMorphScene(canvas, { onFrame } = {}) {
         // full sharpness on high-resolution screens (flat shapes are cheap to fill); only very
         // large screens (beyond about 2560 x 1600 at 2x) draw a little softer
         if (W * H * dpr * dpr > 16.5e6) dpr = Math.sqrt(16.5e6 / (W * H));
-        canvas.width = Math.round(W * dpr);
-        canvas.height = Math.round(H * dpr);
+        const cw = Math.round(W * dpr), ch = Math.round(H * dpr);
+        // a phone's address bar sliding fires resize without changing the story's size:
+        // keep the drawing surface then (resetting it clears and reallocates it, a visible hitch)
+        if (canvas.width === cw && canvas.height === ch && W === lastW && H === lastH) return;
+        lastW = W; lastH = H;
+        canvas.width = cw;
+        canvas.height = ch;
         if (tall) { cx = W * 0.5; cy = H * 0.33; u = Math.min(W * 0.44, H * 0.245); }   // clear of the header above, the words below
         else {
             // the stage takes the width the words leave free (they end at 6vw + min(38vw, 560px)),
