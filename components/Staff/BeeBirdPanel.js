@@ -223,9 +223,14 @@ export default function BeeBirdPanel({ lead, summary, me, onSummary }) {
     const savePitch = (field) => (v) => act('pitch', { pitch: { [field]: v } });
     const saveIdea = (i, field) => (v) => act('pitch', { pitch: { ideas: (p.ideas || []).map((x, j) => (j === i ? { ...x, [field]: v } : x)) } });
 
+    const actions = <Actions rec={rec} data={data} busy={busy} act={act} me={me} sentAny={sentAny} />;
+
     return (
         <div className={styles.bbPanel}>
-            {head}
+            <div className={styles.bbTop}>
+                {head}
+                {rec.stage === 'review' && actions}
+            </div>
             {rec.stage === 'error' && <p className={styles.workErr} role="alert">{rec.error}</p>}
             {rec.waiting && ['approved', 'running'].includes(rec.stage) && <p className={styles.bbWait}>{WAIT[rec.waiting] || rec.waiting}</p>}
 
@@ -254,7 +259,7 @@ export default function BeeBirdPanel({ lead, summary, me, onSummary }) {
                         <dt>Watch out for</dt><dd>{b.risks}</dd>
                         {b.questions?.length > 0 && <><dt>Ask on the call</dt><dd><ul>{b.questions.map((q, i) => <li key={i}>{q}</li>)}</ul></dd></>}
                     </dl>
-                    {rec.playbookReady === false && <p className={styles.bbWait}>Written without a playbook, so it pitches in general terms. Fill it in on Staff › BeeBird, then “Write again”.</p>}
+                    {rec.playbookReady === false && <p className={styles.bbNote}>Written without a playbook, so it pitches in general terms. Fill it in on Staff › BeeBird, then “Write again”.</p>}
                 </details>
             )}
 
@@ -319,6 +324,21 @@ export default function BeeBirdPanel({ lead, summary, me, onSummary }) {
             </details>
             </>}
 
+            {rec.stage !== 'review' && actions}
+            {err && <p className={styles.workErr} role="alert">{err}</p>}
+
+            {rec.log?.length > 0 && (
+                <details className={styles.bbLog}>
+                    <summary>History</summary>
+                    <ul>{[...rec.log].reverse().slice(0, 12).map((l, i) => <li key={i}>{when(l.at)} · {l.by}: {l.what}</li>)}</ul>
+                </details>
+            )}
+        </div>
+    );
+}
+
+function Actions({ rec, data, busy, act, me, sentAny }) {
+    return (
             <div className={styles.bbActions}>
                 {rec.stage === 'review' && (
                     <button type="button" className={styles.bbBtn} disabled={!!busy || !data.mailbox}
@@ -339,14 +359,5 @@ export default function BeeBirdPanel({ lead, summary, me, onSummary }) {
                 )}
                 {!data.mailbox && rec.stage === 'review' && <a className={styles.linkBtn} href="/staff/beebird">Connect your Outlook</a>}
             </div>
-            {err && <p className={styles.workErr} role="alert">{err}</p>}
-
-            {rec.log?.length > 0 && (
-                <details className={styles.bbLog}>
-                    <summary>History</summary>
-                    <ul>{[...rec.log].reverse().slice(0, 12).map((l, i) => <li key={i}>{when(l.at)} · {l.by}: {l.what}</li>)}</ul>
-                </details>
-            )}
-        </div>
     );
 }

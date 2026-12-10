@@ -634,17 +634,16 @@ export default function Radar({ leads, signals, pipeline, contacts: savedContact
                                         <span className={styles.dealScore} data-band={dealBand(deal.score)} title={dealScoreText(deal)}>
                                             <b>{deal.score}</b><span className="sr-only"> deal score out of 100</span>
                                         </span>
-                                        <span className={styles.level}>{l.level === 'hot' ? 'Hot' : l.level === 'warm' ? 'Warm' : 'Watch'}</span>
+                                        <span className="sr-only">{l.level === 'hot' ? 'Hot' : l.level === 'warm' ? 'Warm' : 'Watch'}, </span>
                                         <span className={styles.company}>{l.company}</span>
-                                        {l.south && <span className={styles.south}>South India</span>}
-                                        {(l.cities?.length > 0 || l.states?.length > 0) && (
-                                            <span className={styles.place}>{[...new Set([l.cities?.[0], l.states?.[0]].filter(Boolean))].join(', ')}{(l.cities?.length || 0) > 1 ? ` +${l.cities.length - 1}` : ''}</span>
-                                        )}
-                                        {l.types[0] && (
-                                            <span className={styles.topSign} style={{ '--c': COLORS[l.types[0]] }}>
-                                                <span className={styles.dot} aria-hidden="true" />{signals[l.types[0]]}{l.types.length > 1 ? ` +${l.types.length - 1}` : ''}
-                                            </span>
-                                        )}
+                                        {/* where, what happened and the region: one quiet line, so the BeeBird status stands out */}
+                                        <span className={styles.leadMeta}>
+                                            {[
+                                                (l.cities?.length > 0 || l.states?.length > 0) && `${[...new Set([l.cities?.[0], l.states?.[0]].filter(Boolean))].join(', ')}${(l.cities?.length || 0) > 1 ? ` +${l.cities.length - 1}` : ''}`,
+                                                l.types[0] && `${signals[l.types[0]]}${l.types.length > 1 ? ` +${l.types.length - 1}` : ''}`,
+                                                l.south && 'South India',
+                                            ].filter(Boolean).join(' · ')}
+                                        </span>
                                         {st !== 'new' && <span className={styles.statusTag} data-status={st}>{statusLabel(st)}</span>}
                                         {s?.owner && <span className={styles.ownerTag}>{nameOf(s.owner)}</span>}
                                         {s?.value ? <span className={styles.valueTag}>{rupees(s.value, { short: true })}</span> : null}
@@ -655,16 +654,25 @@ export default function Radar({ leads, signals, pipeline, contacts: savedContact
                                     </button>
                                 </h2>
                                 {seen.has(l.key) && (
-                                    <div id={`lead-${l.key}`} className={styles.leadBody} hidden={!opened}>
-                                        <p className={styles.why}><b className={styles.dealLine}>{dealScoreText(deal)}.</b></p>
+                                    <div id={`lead-${l.key}`} className={`${styles.leadBody} ${styles.leadGrid}`} hidden={!opened}>
+                                        <aside className={styles.leadWhy} aria-label={`Why ${l.company}`}>
+                                        <h3 className={styles.whyHead}>Why this lead <span>Deal score {deal.score}/100</span></h3>
+                                        <ul className={styles.dealBars}>
+                                            {deal.parts.map((p) => (
+                                                <li key={p.label}>
+                                                    <span className={styles.dealBarLabel}>{p.label}</span>
+                                                    <span className={styles.dealBar} aria-hidden="true"><i style={{ '--w': p.max ? p.pts / p.max : 0 }} /></span>
+                                                    <span className={styles.dealBarPts}>{p.pts}/{p.max}</span>
+                                                    {p.text && <small>{p.text}</small>}
+                                                </li>
+                                            ))}
+                                        </ul>
+                                        <ul className={styles.signs}>
+                                            {l.types.map((t) => (
+                                                <li key={t} className={styles.sign} style={{ '--c': COLORS[t] }}><span className={styles.dot} aria-hidden="true" />{signals[t]}</li>
+                                            ))}
+                                        </ul>
                                         {why && <p className={styles.why}>{why}</p>}
-                                        {l.types.length > 1 && (
-                                            <ul className={styles.signs}>
-                                                {l.types.map((t) => (
-                                                    <li key={t} className={styles.sign} style={{ '--c': COLORS[t] }}><span className={styles.dot} aria-hidden="true" />{signals[t]}</li>
-                                                ))}
-                                            </ul>
-                                        )}
                                         {top && (
                                             <a className={styles.story} href={top.link} target="_blank" rel="noopener noreferrer" data-transition="manual">
                                                 <span>{top.title}</span>
@@ -689,9 +697,12 @@ export default function Radar({ leads, signals, pipeline, contacts: savedContact
                                                 )}
                                             </>
                                         )}
-                                        <BeeBirdPanel lead={l} summary={bee[l.key]} me={me} onSummary={onBee} />
-                                        <Work lead={l} state={s} notes={notes[l.key] || []} staff={pipeline.staff} me={me} onState={onState} onNote={onNote} />
-                                        <Contacts lead={l} record={contacts[l.key]} providers={providers} onRecord={onRecord} lookup={lookup} />
+                                        </aside>
+                                        <div className={styles.leadWork}>
+                                            <BeeBirdPanel lead={l} summary={bee[l.key]} me={me} onSummary={onBee} />
+                                            <Work lead={l} state={s} notes={notes[l.key] || []} staff={pipeline.staff} me={me} onState={onState} onNote={onNote} />
+                                            <Contacts lead={l} record={contacts[l.key]} providers={providers} onRecord={onRecord} lookup={lookup} />
+                                        </div>
                                     </div>
                                 )}
                             </li>

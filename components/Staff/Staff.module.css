@@ -356,41 +356,11 @@
     margin-bottom: 10px;
 }
 
-.level {
-    padding: 3px 10px;
-    border-radius: 100px;
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    background: #eceef1;
-    color: #5b616d;
-}
-
-.hot .level {
-    background: var(--c-coral);
-    color: #fff;
-}
-
-.warm .level {
-    background: #fdeed6;
-    color: #9a5a00;
-}
-
 .company {
     font-family: var(--font-display);
     font-weight: 700;
     font-size: 1.35rem;
     letter-spacing: -0.03em;
-}
-
-.south {
-    padding: 3px 10px;
-    border-radius: 100px;
-    background: #e6f6fd;
-    color: #006c9c;
-    font-size: 0.76rem;
-    font-weight: 700;
 }
 
 .when {
@@ -486,11 +456,9 @@
 }
 
 .contactsLabel {
-    font-size: 0.74rem;
+    font-size: 0.9rem;
     font-weight: 700;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: #8a8f99;
+    color: var(--c-ink);
     margin-right: 4px;
 }
 
@@ -1265,7 +1233,139 @@
     border-color: var(--c-ink);
 }
 
+/* Lead Radar: the score badge carries hot / warm / watch, so no coloured stripe
+   (Opportunities sets its own stripe colour inline, and keeps it) */
+.lead:not([style]) {
+    border-left: 0;
+    box-shadow: inset 0 0 0 1px rgba(10, 10, 15, 0.06);
+}
+
+.leadMeta {
+    font-size: 0.86rem;
+    font-weight: 500;
+    color: #6b7180;
+}
+
+/* owner and value: quiet outlines (a status keeps its colour: it is the pipeline stage), so the BeeBird status is the one coloured tag */
+.leadToggle .ownerTag,
+.leadToggle .valueTag {
+    background: none;
+    box-shadow: inset 0 0 0 1px rgba(10, 10, 15, 0.12);
+    color: #3d424c;
+}
+
+/* opened: the BeeBird work on the left, why this lead on the right (stacked on phones, why first) */
+.leadGrid {
+    display: grid;
+    gap: 24px;
+    padding: 8px 24px 24px;
+}
+
+@media (min-width: 1000px) {
+    .leadGrid {
+        grid-template-columns: minmax(0, 1fr) minmax(280px, 34%);
+        grid-template-areas: 'work why';
+        align-items: start;
+    }
+    .leadWhy { grid-area: why; }
+    .leadWork { grid-area: work; }
+}
+
+.leadWork {
+    display: grid;
+    gap: 16px;
+    min-width: 0;
+}
+
+.leadWhy {
+    display: grid;
+    gap: 12px;
+    padding: 20px;
+    border-radius: 16px;
+    background: #fafaf8;
+}
+
+.leadWhy .signs { margin: 0; }
+.leadWhy .why { margin: 0; font-size: 0.8rem; }
+.leadWhy .story { background: #fff; box-shadow: inset 0 0 0 1px rgba(10, 10, 15, 0.06); }
+
+.whyHead {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    margin: 0;
+    font-size: 0.9rem;
+    font-weight: 700;
+}
+
+.whyHead span {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: #6b7180;
+}
+
+/* the deal score, part by part: one thin bar each */
+.dealBars {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 8px;
+}
+
+.dealBars li {
+    display: grid;
+    grid-template-columns: 84px 1fr 44px;
+    align-items: center;
+    gap: 4px 12px;
+    font-size: 0.84rem;
+}
+
+.dealBars small {
+    grid-column: 2 / -1;
+    font-size: 0.76rem;
+    color: #8a8f99;
+}
+
+.dealBarLabel { color: #3d424c; font-weight: 600; }
+
+.dealBar {
+    height: 4px;
+    border-radius: 4px;
+    background: rgba(10, 10, 15, 0.08);
+    overflow: hidden;
+}
+
+.dealBar i {
+    display: block;
+    height: 100%;
+    border-radius: 4px;
+    background: var(--c-ink);
+    transform: scaleX(var(--w, 0));
+    transform-origin: left;
+}
+
+.dealBarPts {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    color: #6b7180;
+}
+
+/* BeeBird: status and, while drafts wait, the approve buttons in one top row */
+.bbTop {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.bbTop .bbActions { margin-top: 0; }
+
 @media (max-width: 640px) {
+    .leadGrid { padding: 4px 16px 16px; }
+    .bbPanel { padding: 16px; }
     .leadToggle { padding: 12px 14px; }
     .leadBody { padding: 4px 14px 16px; }
     .when { margin-left: 0; }
@@ -1522,11 +1622,6 @@
 .dealScore[data-band='high'] { background: var(--c-ink); color: var(--c-lime); }
 .dealScore[data-band='mid'] { background: #fff1d6; color: #8a5200; }
 
-.dealLine {
-    font-weight: 700;
-    color: #3d424c;
-}
-
 .valueTag {
     padding: 3px 10px;
     border-radius: 100px;
@@ -1701,11 +1796,10 @@
 .beeTag[data-stage='reply-opt_out'], .beeTag[data-stage='stopped'] { background: #eceef1; color: #5b616d; }
 
 .bbPanel {
-    margin-top: 14px;
-    padding: 16px 18px;
+    padding: 20px 24px;
     border-radius: 16px;
-    background: #fffbeb;
-    border: 1px solid #f3e3a6;
+    background: #fff;
+    border: 1px solid rgba(10, 10, 15, 0.08);
     display: grid;
     gap: 12px;
     font-size: 0.93rem;
@@ -1775,9 +1869,10 @@
 
 .bbBrief dl {
     display: grid;
-    grid-template-columns: max-content 1fr;
-    gap: 6px 14px;
-    margin: 10px 0 0;
+    grid-template-columns: 140px minmax(0, 72ch);
+    gap: 8px 16px;
+    margin: 12px 0 0;
+    line-height: 1.5;
 }
 .bbBrief dt { font-weight: 700; color: #3d424c; }
 .bbBrief dd { margin: 0; }
