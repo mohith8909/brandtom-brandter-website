@@ -8,7 +8,7 @@ import styles from './ScrollProgress.module.css';
 
 /*
  * A small hexagon in the corner that fills with the logo spectrum as you move down the
- * page, with the current section's name beside it ("03 · Manifesto"). The name flips in
+ * page, with the current section's name beside it ("03 · Work"). The name flips in
  * like a departure board when the section changes, then tucks away; hovering shows it
  * again. Clicking goes back to the top.
  * Sections name themselves with data-chapter="…".

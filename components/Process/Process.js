@@ -7,32 +7,33 @@ import SplitReveal from '../Motion/SplitReveal';
 import { gsap, ScrollTrigger, useGSAP, prefersReducedMotion } from '../Motion/gsap';
 
 /*
- * Spark -> Strategy -> Expression -> Impact: what happens at each stage and what it
- * includes, then the way to start one.
- * Desktop: the section pins; a line in the logo spectrum draws across the four steps
- * and each step lights up in its own colour as the line reaches it, while the giant
- * background word changes. Mobile: the same steps stacked, with the line drawing downward.
+ * How a project runs: Discover -> Plan -> Create -> Grow, what happens at each step and what
+ * it includes, then the way to start one. (The story above already tells the spark-to-impact
+ * arc, so this section speaks in plain project steps.)
+ * Desktop: a line in the logo spectrum draws across the four steps as the section scrolls
+ * through (no pin), each step lighting up in its own colour as the line reaches it while the
+ * giant background word changes. Mobile: the same steps stacked, with the line drawing downward.
  *
  * "Includes" lists only what the services and the story already say we do.
  */
 const STEPS = [
     {
-        n: '01', title: 'Spark', stage: 'Discovery', color: 'var(--c-coral)',
+        n: '01', title: 'Discover', stage: 'Discovery', color: 'var(--c-coral)',
         text: 'We dig into your brand, your audience and your market until we find the one insight worth building on.',
         includes: ['Brand, audience and market research', 'Workshops with your team', 'The insight to build on'],
     },
     {
-        n: '02', title: 'Strategy', stage: 'Positioning & plan', color: 'var(--c-blue)',
+        n: '02', title: 'Plan', stage: 'Positioning & plan', color: 'var(--c-blue)',
         text: 'That insight becomes positioning, a clear message and a plan, with the right channels for your budget.',
         includes: ['Core brand strategy and positioning', 'The big idea and key message', 'A channel plan for your budget'],
     },
     {
-        n: '03', title: 'Expression', stage: 'Creative & production', color: 'var(--c-magenta)',
+        n: '03', title: 'Create', stage: 'Creative & production', color: 'var(--c-magenta)',
         text: 'Ideas take form as campaigns, content, films and design, crafted to stop the scroll and stay remembered.',
         includes: ['Campaign concepts', 'Copy, design and brand voice', 'Ad films, shoots and social content'],
     },
     {
-        n: '04', title: 'Impact', stage: 'Launch & growth', color: 'var(--c-lime)',
+        n: '04', title: 'Grow', stage: 'Launch & growth', color: 'var(--c-lime)',
         text: 'We launch, measure and refine, so the work keeps performing and the brand keeps growing.',
         includes: ['Targeted ads, social media and SEO', 'Influencer partnerships', 'Measuring and refining what runs'],
     },
@@ -69,7 +70,7 @@ export default function Process() {
             gsap.set(words[0], { autoAlpha: 1, yPercent: 0 });
             const tl = gsap.timeline({
                 scrollTrigger: {
-                    trigger: root.current, start: 'top top', end: '+=200%', scrub: 0.8, pin: true,
+                    trigger: root.current, start: 'top 55%', end: 'bottom 85%', scrub: 0.8,
                     // derived from scroll position, so it is right in both directions
                     onUpdate: (self) => setActive(Math.min(STEPS.length - 1, Math.floor(self.progress * STEPS.length))),
                 },
@@ -106,7 +107,7 @@ export default function Process() {
 
             <div className={styles.head}>
                 <span className={styles.label}>How we work</span>
-                <SplitReveal tag="h2" className={styles.heading}>From a spark to real impact</SplitReveal>
+                <SplitReveal tag="h2" className={styles.heading}>How a project runs</SplitReveal>
             </div>
 
             <div className={styles.track}>

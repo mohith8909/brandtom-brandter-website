@@ -3,7 +3,6 @@ import Hero from '@/components/Hero/Hero';
 import GlassStory from '@/components/GlassStory/GlassStory';
 import ServicesList from '@/components/ServicesList/ServicesList';
 import Work from '@/components/Work/Work';
-import Manifesto from '@/components/Manifesto/Manifesto';
 import AtomMatter from '@/components/AtomMatter/AtomMatter';
 import Process from '@/components/Process/Process';
 import WhyUs from '@/components/WhyUs/WhyUs';
@@ -21,7 +20,6 @@ export default function Home() {
       <GlassStory />
       <ServicesList />
       <Work />
-      <Manifesto />
       <AtomMatter />
       <Process />
       <WhyUs />

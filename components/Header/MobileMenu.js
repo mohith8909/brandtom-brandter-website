@@ -23,7 +23,7 @@ const PREVIEWS = {
 // the key sections of each page, offered under the preview (wide screens)
 const SUBLINKS = {
     '/': [['Our story', '/#story'], ['Work', '/#work'], ['Process', '/#process'], ['Why us', '/#why-us']],
-    '/#about': [['About us', '/#about'], ['Manifesto', '/#manifesto'], ['Why us', '/#why-us']],
+    '/#about': [['About us', '/#about'], ['How we work', '/#process'], ['Why us', '/#why-us']],
     '/services': [['All services', '/services#services-list'], ['Partnership', '/services#partnership'], ['How we help', '/services#how-we-help'], ['Start a project', '/contact-us#brief']],
     '/news': [['Just launched', '/news#just-launched'], ['The B&B take', '/news#bb-take'], ['Search', '/news#news-search']],
     '/contact-us': [['Project brief', '/contact-us#brief'], ['Get in touch', '/contact-us#get-in-touch'], ['Find us', '/contact-us#find-us']],

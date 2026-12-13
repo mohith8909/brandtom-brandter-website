@@ -81,7 +81,8 @@ export default function Work() {
                 scrollTrigger: {
                     trigger: root.current,
                     start: 'top top',
-                    end: () => `+=${distance()}`,
+                    // the cards slide faster than the scroll, so the section holds the page for less time
+                    end: () => `+=${distance() * 0.6}`,
                     pin: true,
                     scrub: 1,
                     invalidateOnRefresh: true,
