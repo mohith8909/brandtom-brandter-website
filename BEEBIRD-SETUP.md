@@ -98,6 +98,16 @@ GoDaddy Apps has no scheduled jobs, so BeeBird sends due follow-ups and reads re
 3. URL: `https://brandtomandbrandter.com/api/beebird/tick?key=` followed by your `BEEBIRD_TICK_KEY`. Schedule: every 15 minutes. Save.
 4. The BeeBird page's **Sending** card then shows "A scheduler calls BeeBird every 15 minutes" and the time of the last round.
 
+## 9. Send leads to the agency CRM (5 minutes, optional)
+
+When a lead on the Lead Radar moves to Contacted, In talks, Won or Not a fit (by hand or by BeeBird), it can appear as a deal in the CRM's **New business** pipeline, with its value, owner and next step. Repeated changes update the same deal, and a deal never moves back a stage.
+
+1. In the CRM: **Settings › API keys › New key**, tick **deals:write**, and copy the key.
+2. In the CRM: make sure there's a pipeline called **New business** (otherwise the oldest pipeline is used).
+3. GoDaddy › My Apps › Brandtom & Brandter › **Settings › Secrets**: add `CRM_URL` (the CRM's address, like `https://crm.brandtomandbrandter.com`) and `CRM_API_KEY` (the key from step 1). Update the preview, test, then publish.
+
+Without both secrets nothing is sent. If the CRM is down, the Lead Radar carries on and the reason shows in the Logs as `[crm]`.
+
 ## How sending works
 
 - Nothing is sent until a staff member approves it, and it goes from **their** Outlook.
