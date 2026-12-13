@@ -9,8 +9,8 @@ import { prefersReducedMotion, whenIntroDone } from '../Motion/gsap';
  * After the intro they drop into the hero, bounce and pile up.
  * Mouse: grab and throw them; hovering a word only lights it (it stays put, so it can be read and clicked).
  * Click (without dragging) opens the services page.
- * Scroll down: the floor opens and the pile falls into the next section;
- * scroll back to the top and the words drop in again.
+ * Scroll down: the pile scrolls away with the hero; once it has left the screen, coming
+ * back to the top drops the words in again.
  * Phones: no dragging (so the page still scrolls); tilting the phone rolls the pile where supported.
  * The words render as real DOM links, so they stay crisp and accessible.
  */
@@ -57,7 +57,7 @@ export default function KineticWords({ scrollTarget, className = '' }) {
             const engine = Engine.create({ gravity: { x: 0, y: 1.15 } });
             const world = engine.world;
             let W = el.clientWidth, H = el.clientHeight;
-            let disposed = false, raf = 0, visible = true, dropped = false, falling = false;
+            let disposed = false, raf = 0, visible = true, dropped = false, replay = false;
 
             // Switch from the static first-paint layout to free physics positioning. Live, every
             // word is measured; how many of them fall is decided at each drop (see pick()).
@@ -81,7 +81,7 @@ export default function KineticWords({ scrollTarget, className = '' }) {
                 // walls a little in from the edges, so the outer words are never clipped
                 left = Bodies.rectangle(12 - T / 2, H / 2 - 2000, T, H * 2 + 4000, wallOpts);
                 right = Bodies.rectangle(W - 12 + T / 2, H / 2 - 2000, T, H * 2 + 4000, wallOpts);
-                Composite.add(world, falling ? [left, right] : [floor, left, right]);
+                Composite.add(world, [floor, left, right]);
             };
             buildWalls();
 
@@ -92,6 +92,9 @@ export default function KineticWords({ scrollTarget, className = '' }) {
                 const b = node.dataset.body === 'hex'
                     ? Bodies.polygon(-999, -999, 6, h / 2, opts)   // pointy-top, matches the CSS hexagon
                     : Bodies.rectangle(-999, -999, w, h, { ...opts, chamfer: { radius: h / 2 - 1 } });
+                // words never rotate, so they always read and stack calmly (no tipping or jitter);
+                // the hexagons still spin
+                if (node.dataset.body !== 'hex') Body.setInertia(b, Infinity);
                 b.node = node;
                 b.w = w; b.h = h;
                 return b;
@@ -105,9 +108,10 @@ export default function KineticWords({ scrollTarget, className = '' }) {
                 const x = Math.min(W - b.w / 2 - 20, Math.max(b.w / 2 + 20, slotX ?? b.w / 2 + 20 + Math.random() * Math.max(1, W - b.w - 40)));
                 Body.setPosition(b, { x, y: -b.h - 60 });
                 Body.setVelocity(b, { x: (Math.random() - 0.5) * 4, y: 0 });
-                const word = b.node.dataset.body !== 'hex';   // words fall nearly level; hexagons spin
+                // words fall with a slight fixed tilt and no spin (they cannot rotate, so a spin would never stop); hexagons spin
+                const word = b.node.dataset.body !== 'hex';
                 Body.setAngle(b, (Math.random() - 0.5) * (word ? 0.12 : 0.8));
-                Body.setAngularVelocity(b, (Math.random() - 0.5) * (word ? 0.01 : 0.08));
+                Body.setAngularVelocity(b, word ? 0 : (Math.random() - 0.5) * 0.08);
             };
 
             // Every service falls, then three hexagons as accents
@@ -125,12 +129,11 @@ export default function KineticWords({ scrollTarget, className = '' }) {
                 dropped = true;
                 wake();
                 const on = pick();
-                // room the pile needs below the hero's buttons (a tumbled pile fills about 60% of its band)
+                // room the pile needs below the hero's buttons (the pills pack loosely: about 40% of the band)
                 const ceiling = document.querySelector('[data-pile-ceiling]');
                 const area = on.reduce((sum, b) => sum + b.w * b.h, 0);
-                minFloor = ceiling ? ceiling.getBoundingClientRect().bottom - el.getBoundingClientRect().top + 24 + area / (W * 0.6) : 0;
-                falling = false;
-                buildWalls();   // closes the floor again, at the right height
+                minFloor = ceiling ? ceiling.getBoundingClientRect().bottom - el.getBoundingClientRect().top + 24 + area / (W * 0.4) : 0;
+                buildWalls();   // the floor at the right height for this pile
                 bodies.forEach((b) => {
                     if (!b.off) return;
                     if (Composite.get(world, b.id, 'body')) Composite.remove(world, b);
@@ -160,15 +163,6 @@ export default function KineticWords({ scrollTarget, className = '' }) {
                     }, i < n ? i * 150 : n * 150 + (i - n) * 70));
                 });
             };
-
-            // Words always read: they may tilt about 14° each way, never tumble onto their side or upside down
-            const TILT = 0.25;
-            Events.on(engine, 'afterUpdate', () => {
-                for (const b of bodies) {
-                    if (b.node.dataset.body === 'hex' || b.isSleeping) continue;
-                    if (Math.abs(b.angle) > TILT) { Body.setAngle(b, Math.sign(b.angle) * TILT); Body.setAngularVelocity(b, 0); }
-                }
-            });
 
             // A word that lands hard splashes the water behind it (HeroGlass listens for bb:splash).
             // Only real impacts count, so a resting pile does not fizz.
@@ -287,13 +281,8 @@ export default function KineticWords({ scrollTarget, className = '' }) {
                 const dt = Math.min(now - last, 100);
                 last = now;
 
-                const sp = scrollProgress();
-                // Open the floor: removing it (not making it a sensor) also releases words already resting on it
-                if (!falling && sp > 0.33) { falling = true; Composite.remove(world, floor); }
-                else if (falling && sp < 0.02) drop();
-
-                // Words that fell well out of view stop simulating until the next drop
-                if (falling) bodies.forEach((b) => { if (b.position.y > H + 600 && !b.isSleeping) Matter.Sleeping.set(b, true); });
+                // back at the top after the pile left the screen: drop the words in again
+                if (replay && scrollProgress() < 0.02) { replay = false; drop(); }
 
                 // Fixed 16ms substeps: stable physics that keeps real time even when frames drop
                 for (let left = dt; left > 0.5; left -= 16.667) Engine.update(engine, Math.min(16.667, left));
@@ -323,7 +312,11 @@ export default function KineticWords({ scrollTarget, className = '' }) {
                 wake();
             });
             ro.observe(el);
-            const io = new IntersectionObserver(([en]) => { visible = en.isIntersecting; wake(); });
+            const io = new IntersectionObserver(([en]) => {
+                visible = en.isIntersecting;
+                if (!visible && dropped) replay = true;
+                wake();
+            });
             io.observe(el);
 
             return () => {
