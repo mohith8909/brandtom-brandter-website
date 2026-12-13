@@ -253,9 +253,8 @@ export default function GlassStory() {
         };
         ScrollTrigger.addEventListener('refreshInit', onRefreshInit);
         ScrollTrigger.addEventListener('refresh', onRefreshed);
-        // 3D: one scroll moves one part. Film: the scroll scrubs it freely (slowing at each
-        // part), and the dots glide to a part's resting frame.
-        const stepper = THREE ? createStepper({ st, stops: STOPS, tEnd: T_END }) : null;
+        // One scroll moves one part: it glides to that part's resting frame and stops there
+        const stepper = createStepper({ st, stops: STOPS, tEnd: T_END });
         const goTo = (i) => {
             if (stepper) { stepper.go(i); return; }
             const y = st.start + (STOPS[i] / T_END) * (st.end - st.start);

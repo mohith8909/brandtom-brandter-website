@@ -263,7 +263,8 @@ export function createMorphScene(canvas, { onFrame } = {}) {
     // the free band between the header and the words (CSS px from the top), set by the page;
     // used on phones, where both crowd the stage
     let band = null;
-    let cy0 = 0, craftLift = 0;   // the stage's resting centre, and how far it rises for Craft
+    // the stage's resting centre and unit, and how far it rises and zooms for Craft
+    let cy0 = 0, u0 = 1, craftLift = 0, craftZoom = 1;
     let cx = 0, cy = 0, u = 1;            // stage centre and unit, CSS px
     let T = 0, target = 0, edge = 0;
     let raf = 0, active = false, dead = false, last = performance.now(), drawMs = 0, drawnAt = 0;
@@ -292,11 +293,15 @@ export function createMorphScene(canvas, { onFrame } = {}) {
         if (tall) {
             if (b) { cx = W * 0.5; cy = (b.top + b.bottom) / 2; u = Math.min(W * 0.44, (b.bottom - b.top) * 0.47); }
             else { cx = W * 0.5; cy = H * 0.33; u = Math.min(W * 0.44, H * 0.245); }   // clear of the header above, the words below
-            // Craft's words (with the service tags) run higher than the others: its compact
-            // cluster (about 0.62 units each way) rises to clear them, never into the header
-            craftLift = 0;
-            if (b && b.craft) {
-                const want = Math.max(b.top + 0.62 * u, Math.min(cy, b.craft - 0.62 * u));
+            // Craft's cluster is compact (about 0.55 units up and down, 0.57 across), so the
+            // camera zooms in on it to fill the room between the header and Craft's words
+            // (which run higher, with the service tags) and rises to sit in that room
+            craftLift = 0; craftZoom = 1;
+            if (b) {
+                const bottom = b.craft || b.bottom;
+                const uc = Math.max(u, Math.min((bottom - b.top - 24) / 1.1, W * 0.79));
+                craftZoom = uc / u;
+                const want = Math.max(b.top + 0.55 * uc + 12, Math.min(cy, bottom - 0.55 * uc - 12));
                 craftLift = want - cy;
             }
         } else {
@@ -308,8 +313,13 @@ export function createMorphScene(canvas, { onFrame } = {}) {
             cx = words + free * 0.5; cy = H * 0.5;
             // a phone on its side: the header and the progress bar take a large share of the height
             if (b && H < 520) { cy = (b.top + b.bottom) / 2; u = Math.min(free * 0.48, (b.bottom - b.top) * 0.5); }
+            // Craft: zoom in on the compact cluster, within the free width and clear of the header and the progress bar
+            // (a little less than it could, so the cluster keeps some air around it)
+            const room = b && H < 520 ? b.bottom - b.top : H - 260;
+            craftLift = 0;
+            craftZoom = Math.max(u, Math.min(free * 0.7, room / 1.1)) / u;
         }
-        cy0 = cy;
+        cy0 = cy; u0 = u;
         latticeKey = '';
         draw(performance.now());
     };
@@ -511,7 +521,7 @@ export function createMorphScene(canvas, { onFrame } = {}) {
         const v2 = seg(t, 3.0, 3.5) * (1 - seg(t, 4.9, 5.3));
         if (v2 > 0 && t >= LATTICE_DONE) {
             // every cell is in: draw the saved picture rather than ~360 outlines each frame
-            const key = `${W}x${H}x${dpr}x${line}`;
+            const key = `${W}x${H}x${dpr}x${line}x${u.toFixed(1)}`;
             if (latticeKey !== key) {
                 latticeKey = key;
                 latticeCv = latticeCv || document.createElement('canvas');
@@ -669,7 +679,10 @@ export function createMorphScene(canvas, { onFrame } = {}) {
         const sec = now / 1000;
         const t = T;
         // (the whole picture drifts up into Craft and back down after it, as one camera move)
-        cy = cy0 + (craftLift ? craftLift * io(seg(t, 5.25, 5.95)) * (1 - io(seg(t, 6.95, 7.6))) : 0);
+        // (the camera pushes in on Craft and pulls back after it, as one move with the rise)
+        const cam = io(seg(t, 5.25, 5.95)) * (1 - io(seg(t, 6.95, 7.6)));
+        cy = cy0 + craftLift * cam;
+        u = u0 * (1 + (craftZoom - 1) * cam);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         const px = Math.max(1, u / 260);        // a hairline that scales a little with the stage
 
