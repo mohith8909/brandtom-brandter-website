@@ -304,7 +304,7 @@ export default function HeroGlass({ className }) {
             setTimeout(() => { drop(p.x, p.y, 0.022, -0.07); announce(p.x, p.y, 0.022, 0.55); }, 170);
         };
         const onLeave = () => { last = null; };
-        // A word from the pile landing (KineticWords): a splash sized by how hard it hit
+        // A hexagon opening under the hero's buttons (HexWords): a splash sized by its power
         const onSplash = (e) => {
             const { x, y, power, size } = e.detail;
             const p = toLocal({ clientX: x, clientY: y });

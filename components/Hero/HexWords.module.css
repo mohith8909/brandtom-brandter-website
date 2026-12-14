@@ -1,0 +1,158 @@
+/* The services: brand hexagons that open, one at a time, into a pill with the service name */
+.row {
+    margin-top: 72px;
+    pointer-events: auto;
+}
+
+.hexes {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.hex {
+    --hex-h: 60px;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    position: relative;
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: var(--hex-h);
+    width: calc(var(--hex-h) * 0.866);
+    background: var(--c);
+    color: var(--ink);
+    text-decoration: none;
+    /* the hexagon and the pill share six points, so the shape morphs from one to the other */
+    clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+    border-radius: 0;
+    opacity: 0;
+    transform: translateY(14px) scale(0.5);
+    transition:
+        width 0.6s var(--ease),
+        clip-path 0.6s var(--ease),
+        border-radius 0.6s var(--ease),
+        transform 0.3s var(--ease);
+}
+
+/* in after the intro, from the middle outwards (the animation only fills backwards, so hover
+   and the open state can still move it afterwards) */
+.shown .hex {
+    opacity: 1;
+    transform: none;
+    animation: hexIn 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+    animation-delay: calc(var(--d) * 90ms);
+}
+
+@keyframes hexIn {
+    from { opacity: 0; transform: translateY(14px) scale(0.5); }
+    to { opacity: 1; transform: none; }
+}
+
+.hex:not(.open):hover {
+    transform: translateY(-3px);
+}
+
+.open {
+    width: var(--open-w, 200px);
+    clip-path: polygon(50% 0, 100% 0, 100% 100%, 50% 100%, 0 100%, 0 0);
+    border-radius: calc(var(--hex-h) / 2);
+}
+
+/* the name: its letters roll up into the opening pill, and drop away as it closes */
+.label {
+    position: absolute;
+    padding: 0 26px;
+    white-space: nowrap;
+    font-family: var(--font-primary);
+    font-size: 1.1rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    pointer-events: none;
+}
+
+.label span {
+    display: inline-block;
+    opacity: 0;
+    transform: translateY(70%);
+    transition: opacity 0.2s ease, transform 0.35s var(--ease);
+}
+
+.open .label span {
+    opacity: 1;
+    transform: none;
+    transition-delay: calc(0.16s + var(--j) * 18ms);
+}
+
+.caption {
+    display: none;
+}
+
+/* Phones: eight open pills don't fit across, so the hexagons stay hexagons (the open one
+   grows a little) and its name appears on the line below */
+@media (max-width: 700px) {
+    .row {
+        margin-top: 40px;
+    }
+
+    .label {
+        font-size: 0.95rem;
+    }
+
+    .hexes {
+        gap: 8px;
+    }
+
+    .hex {
+        --hex-h: 36px;
+    }
+
+    .shown .open {
+        width: calc(var(--hex-h) * 0.866);
+        clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+        border-radius: 0;
+        transform: scale(1.2);
+    }
+
+    .label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        padding: 0;
+    }
+
+    .caption {
+        display: block;
+        min-height: 1.4em;
+        margin: 14px 0 0;
+        font-family: var(--font-primary);
+        font-size: 1rem;
+        font-weight: 700;
+        color: #fff;
+    }
+
+    .captionText > span {
+        display: inline-block;
+        animation: rollIn 0.45s var(--ease, cubic-bezier(0.22, 1, 0.36, 1)) both;
+        animation-delay: calc(var(--j) * 16ms);
+    }
+}
+
+@keyframes rollIn {
+    from { opacity: 0; transform: translateY(70%); }
+    to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hex,
+    .label span {
+        transition: none;
+    }
+
+    .shown .hex,
+    .captionText > span {
+        animation: none;
+    }
+}

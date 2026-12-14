@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import styles from './Hero.module.css';
-import KineticWords from './KineticWords';
+import HexWords from './HexWords';
 import HeroGlass from './HeroGlass';
 import Tilt3D from '../Motion/Tilt3D';
 import { gsap, useGSAP, prefersReducedMotion, whenIntroDone } from '../Motion/gsap';
@@ -98,7 +98,7 @@ export default function Hero() {
         });
 
         // Hero exit: as the hero scrolls away the two headline lines split apart and lift,
-        // the words sink, and the water darkens and blurs as if going under the next section
+        // the water darkens as if going under the next section
         const [lineA, lineB] = q(`.${styles.titleLine}`);
         gsap.timeline({
             // timeline runs 0 -> 1 over the hero's height
@@ -109,7 +109,6 @@ export default function Hero() {
             .to(lineB, { xPercent: 16 }, 0)
             .to(q(`.${styles.content}`), { yPercent: -22, duration: 0.7 }, 0)
             .to(q(`.${styles.content}`), { autoAlpha: 0, duration: 0.4 }, 0.25)
-            .to(q(`.${styles.stageWrap}`), { yPercent: 14, autoAlpha: 0.15, duration: 0.8 }, 0)
             // (no blur here: blurring the full-screen water every frame made scrolling stutter)
             .to(q(`.${styles.glass}`), { scale: 1.12 }, 0)
             .fromTo(q(`.${styles.sink}`), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.55 }, 0);
@@ -157,10 +156,6 @@ export default function Hero() {
             {/* liquid glass over the lights; follows the cursor and ripples */}
             <HeroGlass className={styles.glass} />
 
-            {/* The physical word pile sits behind the text and fills the hero */}
-            <div className={styles.stageWrap}>
-                <KineticWords scrollTarget={root} />
-            </div>
 
             {/* darkens over the water as the hero scrolls away */}
             <div className={styles.sink} aria-hidden="true" />
@@ -198,8 +193,7 @@ export default function Hero() {
                     ))}
                 </h1>
 
-                {/* the falling words pile up below this row (KineticWords measures it) */}
-                <div className={styles.row} data-pile-ceiling>
+                <div className={styles.row}>
                     <p className={`${styles.subtitle} ${styles.fadeUp}`}>
                         A full-spectrum marketing agency from Chennai. Strategy, stories and campaigns,
                         built to collide with culture and leave a mark.
@@ -216,9 +210,10 @@ export default function Hero() {
                         <Link href="/services" className={styles.ctaGhost}>
                             <span className="roll"><span>Explore services</span><span aria-hidden="true">Explore services</span></span>
                         </Link>
-                        <span className={styles.hint} aria-hidden="true">↓ Grab a word and throw it</span>
                     </div>
                 </div>
+
+                <HexWords />
             </div>
 
         </section>
