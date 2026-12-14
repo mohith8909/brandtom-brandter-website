@@ -84,65 +84,48 @@
     transition-delay: calc(0.16s + var(--j) * 18ms);
 }
 
-.caption {
+.break {
     display: none;
 }
 
-/* Phones: eight open pills don't fit across, so the hexagons stay hexagons (the open one
-   grows a little) and its name appears on the line below */
+/* Phones: two lines of four, so one open pill and three hexagons fit across. Each line
+   keeps its four, so nothing jumps between lines as the pills open and close. */
 @media (max-width: 700px) {
     .row {
         margin-top: 40px;
     }
 
-    .label {
-        font-size: 0.95rem;
+    .hexes {
+        flex-wrap: wrap;
+        gap: 10px 6px;
     }
 
-    .hexes {
-        gap: 8px;
+    .break {
+        display: block;
+        flex-basis: 100%;
+        height: 0;
     }
 
     .hex {
-        --hex-h: 36px;
-    }
-
-    .shown .open {
-        width: calc(var(--hex-h) * 0.866);
-        clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
-        border-radius: 0;
-        transform: scale(1.2);
+        --hex-h: 40px;
     }
 
     .label {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip-path: inset(50%);
-        padding: 0;
-    }
-
-    .caption {
-        display: block;
-        min-height: 1.4em;
-        margin: 14px 0 0;
-        font-family: var(--font-primary);
-        font-size: 1rem;
-        font-weight: 700;
-        color: #fff;
-    }
-
-    .captionText > span {
-        display: inline-block;
-        animation: rollIn 0.45s var(--ease, cubic-bezier(0.22, 1, 0.36, 1)) both;
-        animation-delay: calc(var(--j) * 16ms);
+        padding: 0 14px;
+        font-size: 0.9rem;
     }
 }
 
-@keyframes rollIn {
-    from { opacity: 0; transform: translateY(70%); }
-    to { opacity: 1; transform: none; }
+/* Narrow phones (360px and under): the longest name, open, still fits beside three hexagons */
+@media (max-width: 374px) {
+    .hex {
+        --hex-h: 34px;
+    }
+
+    .label {
+        padding: 0 12px;
+        font-size: 0.8rem;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -151,8 +134,7 @@
         transition: none;
     }
 
-    .shown .hex,
-    .captionText > span {
+    .shown .hex {
         animation: none;
     }
 }

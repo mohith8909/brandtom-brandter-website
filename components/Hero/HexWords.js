@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import styles from './HexWords.module.css';
 import { prefersReducedMotion, whenIntroDone } from '../Motion/gsap';
@@ -10,8 +10,8 @@ import { serviceHref } from '../site';
  * opens into a pill with its service name (the shape morphs while the letters roll in), and
  * closes again as the next one opens, left to right through all eight.
  * Hover or keyboard focus opens one at once and holds the cycle; a click opens its service.
- * Touch: the first tap opens it, a second tap opens the service. Phones show the name on a
- * line under the row (eight open pills don't fit across a phone).
+ * Touch: the first tap opens it, a second tap opens the service. Phones show the same
+ * animation on two lines of four (one open pill and three hexagons fit across a phone).
  * Reduced motion: no cycle; hovering or tapping still opens a hexagon.
  */
 
@@ -81,40 +81,33 @@ export default function HexWords() {
         }
     };
 
-    const current = WORDS[open];
     return (
         <nav ref={root} aria-label="Our services" className={`${styles.row} ${shown ? styles.shown : ''}`}>
             <div className={styles.hexes}>
                 {WORDS.map((w, i) => (
-                    <Link
-                        key={w.label}
-                        href={serviceHref(w.slug)}
-                        aria-label={w.label}
-                        className={`${styles.hex} ${open === i ? styles.open : ''}`}
-                        // a closed one's first tap only opens it, so the page transition must not take that click
-                        data-transition={open === i ? undefined : 'manual'}
-                        style={{ '--c': w.color, '--ink': w.ink, '--d': Math.round(Math.abs(i - MID)) }}
-                        onMouseEnter={() => hold(i)}
-                        onMouseLeave={release}
-                        onFocus={() => hold(i)}
-                        onBlur={release}
-                        onClick={(e) => onClick(e, i)}
-                    >
-                        <span className={styles.label} aria-hidden="true">
-                            {[...w.label].map((ch, j) => <span key={j} style={{ '--j': j }}>{ch === ' ' ? ' ' : ch}</span>)}
-                        </span>
-                    </Link>
+                    <Fragment key={w.label}>
+                        {/* phones: the second line starts here */}
+                        {i === WORDS.length / 2 && <span className={styles.break} aria-hidden="true" />}
+                        <Link
+                            href={serviceHref(w.slug)}
+                            aria-label={w.label}
+                            className={`${styles.hex} ${open === i ? styles.open : ''}`}
+                            // a closed one's first tap only opens it, so the page transition must not take that click
+                            data-transition={open === i ? undefined : 'manual'}
+                            style={{ '--c': w.color, '--ink': w.ink, '--d': Math.round(Math.abs(i - MID)) }}
+                            onMouseEnter={() => hold(i)}
+                            onMouseLeave={release}
+                            onFocus={() => hold(i)}
+                            onBlur={release}
+                            onClick={(e) => onClick(e, i)}
+                        >
+                            <span className={styles.label} aria-hidden="true">
+                                {[...w.label].map((ch, j) => <span key={j} style={{ '--j': j }}>{ch === ' ' ? ' ' : ch}</span>)}
+                            </span>
+                        </Link>
+                    </Fragment>
                 ))}
             </div>
-            {/* phones: the open hexagon's name, on its own line */}
-            <p className={styles.caption} aria-hidden="true">
-                {current && (
-                    <span key={open} className={styles.captionText} style={{ '--c': current.color }}>
-                        {[...current.label].map((ch, j) => <span key={j} style={{ '--j': j }}>{ch === ' ' ? ' ' : ch}</span>)}
-                        <span style={{ '--j': current.label.length }}>&nbsp;→</span>
-                    </span>
-                )}
-            </p>
         </nav>
     );
 }
