@@ -22,6 +22,21 @@ export const metadata = {
     robots: { index: false, follow: false, nocache: true },
 };
 
+// BeeBird now lives in the CRM (CRM_URL, e.g. https://crm.brandtomandbrandter.com);
+// pages it published are read from there. Records still on this site win.
+async function fromCrm(slug) {
+    const base = (process.env.CRM_URL || '').replace(/\/+$/, '');
+    if (!base) return null;
+    try {
+        const res = await fetch(`${base}/api/beebird/pitch/${slug}`, { cache: 'no-store', signal: AbortSignal.timeout(8000) });
+        if (!res.ok) return null;
+        const { pitch } = await res.json();
+        return pitch ? { company: pitch.company, owner: pitch.owner, ownerName: pitch.ownerName, pitch: { ...pitch, slug, published: true } } : null;
+    } catch {
+        return null;
+    }
+}
+
 const first = (name) => String(name || '').trim().split(/\s+/)[0] || '';
 const paragraphs = (t) => String(t || '').split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);
 
@@ -29,7 +44,7 @@ export default async function PitchPage({ params }) {
     const { slug } = await params;
     if (!okSlug(slug)) notFound();
     const key = await leadForSlug(slug);
-    const rec = key ? await getLead(key) : null;
+    const rec = (key ? await getLead(key) : null) || (await fromCrm(slug));
     const jar = await cookies();
     const staff = readSession(jar.get(SESSION_COOKIE)?.value);
     if (!rec?.pitch || rec.pitch.slug !== slug || (!rec.pitch.published && !staff)) notFound();

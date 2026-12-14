@@ -9,12 +9,14 @@ import { touchStaff, storageInfo } from '@/lib/staff/pipeline';
 import { KINDS, PITCH } from '@/lib/news/opportunities';
 import { CONTACT } from '@/components/site';
 import styles from '@/components/Staff/Staff.module.css';
+import { forwardIfMoved } from '@/lib/staff/moved';
 
 export const dynamic = 'force-dynamic';
 
 export const metadata = { title: 'Opportunities | Brandtom & Brandter staff' };
 
 export default async function OpportunitiesPage() {
+    forwardIfMoved('/lead-radar');
     const jar = await cookies();
     const user = readSession(jar.get(SESSION_COOKIE)?.value);
     if (!user) redirect('/staff');

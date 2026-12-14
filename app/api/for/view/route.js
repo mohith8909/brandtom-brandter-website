@@ -23,5 +23,11 @@ export async function POST(request) {
     if (g.size > 5000) for (const [kk, at] of g) if (now - at > 30 * 60 * 1000) g.delete(kk);
     const key = await leadForSlug(slug);
     if (key) await pitchViewed(key).catch((err) => console.error('[beebird] counting a view failed:', err?.message || err));
+    // a page BeeBird published from the CRM: the CRM counts it and tells the owner
+    else if (process.env.CRM_URL) {
+        await fetch(`${process.env.CRM_URL.replace(/\/+$/, '')}/api/beebird/pitch/${slug}`, {
+            method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ visitor: ip }), signal: AbortSignal.timeout(8000),
+        }).catch((err) => console.error('[beebird] forwarding a view failed:', err?.message || err));
+    }
     return NextResponse.json({ ok: true });
 }

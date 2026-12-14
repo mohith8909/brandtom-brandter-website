@@ -11,12 +11,14 @@ import { SIGNALS } from '@/lib/news/leads';
 import { allLeads as beeLeads } from '@/lib/beebird/store';
 import { summary as beeSummary, maybeTick } from '@/lib/beebird/outreach';
 import styles from '@/components/Staff/Staff.module.css';
+import { forwardIfMoved } from '@/lib/staff/moved';
 
 export const dynamic = 'force-dynamic';
 
 export const metadata = { title: 'Lead Radar | Brandtom & Brandter staff' };
 
 export default async function LeadRadar() {
+    forwardIfMoved('/lead-radar');
     const jar = await cookies();
     const user = readSession(jar.get(SESSION_COOKIE)?.value);
     if (!user) redirect('/staff');

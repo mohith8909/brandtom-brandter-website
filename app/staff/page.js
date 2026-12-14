@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import StaffBar from '@/components/Staff/StaffBar';
 import { authConfig, readSession, SESSION_COOKIE } from '@/lib/staff/auth';
 import styles from '@/components/Staff/Staff.module.css';
+import { forwardIfMoved } from '@/lib/staff/moved';
 
 export const metadata = { title: 'Staff sign-in | Brandtom & Brandter' };
 
@@ -15,6 +16,7 @@ const MESSAGES = {
 };
 
 export default async function StaffLogin({ searchParams }) {
+    forwardIfMoved('/lead-radar');
     const jar = await cookies();
     if (readSession(jar.get(SESSION_COOKIE)?.value)) redirect('/staff/radar');
     const sp = await searchParams;

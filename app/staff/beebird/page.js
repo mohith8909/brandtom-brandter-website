@@ -10,12 +10,14 @@ import { allLeads, getPlaybook, PLAYBOOK_FIELDS, isPaused, dailyCap } from '@/li
 import { summary, maybeTick, lastTickAt, WAIT_TEXT } from '@/lib/beebird/outreach';
 import { listFiles } from '@/lib/beebird/files';
 import styles from '@/components/Staff/Staff.module.css';
+import { forwardIfMoved } from '@/lib/staff/moved';
 
 export const dynamic = 'force-dynamic';
 
 export const metadata = { title: 'BeeBird | Brandtom & Brandter staff' };
 
 export default async function BeeBirdPage({ searchParams }) {
+    forwardIfMoved('/beebird');
     const jar = await cookies();
     const user = readSession(jar.get(SESSION_COOKIE)?.value);
     if (!user) redirect('/staff');
