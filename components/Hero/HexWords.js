@@ -62,6 +62,11 @@ export default function HexWords() {
         return () => { clearTimeout(first); clearInterval(id); io.disconnect(); };
     }, [shown]);
 
+    // the shape in the hero's right half becomes the open service (HeroMark listens)
+    useEffect(() => {
+        window.dispatchEvent(new CustomEvent('bb:service', { detail: { index: open, color: WORDS[open]?.color } }));
+    }, [open]);
+
     // the water behind the hero ripples where a hexagon opens (HeroGlass listens for bb:splash)
     useEffect(() => {
         const a = root.current?.querySelectorAll(`.${styles.hex}`)[open];

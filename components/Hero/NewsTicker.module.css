@@ -1,0 +1,121 @@
+/* A thin line of headlines along the bottom of the hero */
+.ticker {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    font-family: var(--font-primary);
+    font-size: 0.85rem;
+    color: rgba(255, 255, 255, 0.7);
+    animation: tickerIn 0.8s ease both;
+}
+
+@keyframes tickerIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.label {
+    flex: none;
+    padding: 6px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 100px;
+    color: #fff;
+    font-weight: 700;
+    font-size: 0.75rem;
+    letter-spacing: 0.04em;
+    transition: border-color 0.3s ease;
+}
+
+.label:hover {
+    border-color: var(--c-coral);
+}
+
+/* the headlines fade in and out at the edges */
+.window {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+}
+
+.track {
+    display: flex;
+    width: max-content;
+    /* about 7 seconds a headline */
+    animation: crawl calc(var(--n) * 7s) linear infinite;
+}
+
+.track:hover,
+.track:focus-within {
+    animation-play-state: paused;
+}
+
+@keyframes crawl {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+}
+
+.track ul {
+    display: flex;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.track li {
+    display: flex;
+    align-items: center;
+    white-space: nowrap;
+}
+
+/* a small brand hexagon between headlines */
+.track li::after {
+    content: '';
+    width: 7px;
+    height: 8px;
+    margin: 0 22px;
+    background: var(--gradient-spectrum);
+    clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+    opacity: 0.8;
+}
+
+.track a {
+    color: inherit;
+    transition: color 0.2s ease;
+}
+
+.track a:hover,
+.track a:focus-visible {
+    color: #fff;
+}
+
+.source {
+    margin-left: 8px;
+    color: rgba(255, 255, 255, 0.4);
+    font-size: 0.75rem;
+}
+
+@media (max-width: 600px) {
+    .ticker {
+        gap: 12px;
+        font-size: 0.8rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ticker {
+        animation: none;
+    }
+
+    .track {
+        animation: none;
+    }
+
+    .window {
+        overflow-x: auto;
+    }
+
+    .track ul[aria-hidden] {
+        display: none;
+    }
+}

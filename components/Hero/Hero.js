@@ -1,9 +1,12 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import styles from './Hero.module.css';
 import HexWords from './HexWords';
 import HeroGlass from './HeroGlass';
+import HeroMark from './HeroMark';
+import NewsTicker from './NewsTicker';
 import Tilt3D from '../Motion/Tilt3D';
 import { gsap, useGSAP, prefersReducedMotion, whenIntroDone } from '../Motion/gsap';
 import { BRIEF_HREF } from '../site';
@@ -12,6 +15,17 @@ const LINES = [
     { text: 'From Thoughts' },
     { text: 'to Impact.', spectrum: true },
 ];
+
+/* one digit as a column 0–9 that rolls to the new digit when it changes (like a flip counter) */
+function RollingDigit({ d }) {
+    return (
+        <span className={styles.digit} aria-hidden="true">
+            <span className={styles.digitCol} style={{ '--d': d }}>
+                {'0123456789'.split('').map((n) => <span key={n}>{n}</span>)}
+            </span>
+        </span>
+    );
+}
 
 function ChennaiClock() {
     const [time, setTime] = useState('');
@@ -22,7 +36,21 @@ function ChennaiClock() {
         const id = setInterval(tick, 15000);
         return () => clearInterval(id);
     }, []);
-    return <span suppressHydrationWarning>Chennai {time || '--:--'} IST</span>;
+    // before the first tick (and on the server): a plain placeholder
+    if (!/^\d\d:\d\d$/.test(time)) return <span>Chennai --:-- IST</span>;
+    return (
+        <span aria-label={`Chennai ${time} IST`}>
+            <span aria-hidden="true">Chennai </span>
+            <span className={styles.clock}>
+                <RollingDigit d={+time[0]} />
+                <RollingDigit d={+time[1]} />
+                <span aria-hidden="true">:</span>
+                <RollingDigit d={+time[3]} />
+                <RollingDigit d={+time[4]} />
+            </span>
+            <span aria-hidden="true"> IST</span>
+        </span>
+    );
 }
 
 /*
@@ -94,7 +122,14 @@ export default function Hero() {
             gsap.timeline()
                 .to(lines, { y: 0, yPercent: 0, duration: 1.4, stagger: 0.12, ease: 'expo.out' })
                 .to(fades, { autoAlpha: 1, y: 0, duration: 1, stagger: 0.08, ease: 'power3.out' }, 0.35)
-                .call(() => buildSeed()); // the headline has settled: now the full stop can be measured
+                // the status bar: its outline draws in from the left, then each part arrives
+                .fromTo(q(`.${styles.barLine}`), { clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)', duration: 1.1, ease: 'power2.inOut' }, 0.35)
+                .from(q(`.${styles.bar} .${styles.seg}`), { autoAlpha: 0, x: -10, duration: 0.6, stagger: 0.14, ease: 'power3.out' }, 0.6)
+                .call(() => {
+                    // the headline has settled: now the full stop can be measured
+                    buildSeed();
+                    window.dispatchEvent(new Event('bb:headline')); // HeroMark grows out of it
+                });
         });
 
         // Hero exit: as the hero scrolls away the two headline lines split apart and lift,
@@ -109,6 +144,7 @@ export default function Hero() {
             .to(lineB, { xPercent: 16 }, 0)
             .to(q(`.${styles.content}`), { yPercent: -22, duration: 0.7 }, 0)
             .to(q(`.${styles.content}`), { autoAlpha: 0, duration: 0.4 }, 0.25)
+            .to(q(`.${styles.mark}, .${styles.ticker}`), { autoAlpha: 0, duration: 0.3 }, 0)
             // (no blur here: blurring the full-screen water every frame made scrolling stutter)
             .to(q(`.${styles.glass}`), { scale: 1.12 }, 0)
             .fromTo(q(`.${styles.sink}`), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.55 }, 0);
@@ -160,6 +196,9 @@ export default function Hero() {
             {/* darkens over the water as the hero scrolls away */}
             <div className={styles.sink} aria-hidden="true" />
 
+            {/* the logo's hexagons, grown out of the full stop (wide screens) */}
+            <HeroMark className={styles.mark} />
+
             {/* the full stop that becomes the story's first thought */}
             <span className={styles.seed} aria-hidden="true">
                 <span className={styles.seedDot} />
@@ -167,10 +206,31 @@ export default function Hero() {
             </span>
 
             <div className={styles.content}>
-                <div className={`${styles.chips} ${styles.fadeUp}`}>
-                    <span className={styles.chip}><span className={styles.chipHex} />DPIIT Recognised Startup</span>
-                    <span className={styles.chip}><ChennaiClock /></span>
-                    <span className={`${styles.chip} ${styles.chipLive}`}><span className={styles.liveDot} />Open for projects</span>
+                {/* one status bar: recognition, the time in Chennai, and the way in */}
+                <div className={`${styles.status} ${styles.fadeUp}`}>
+                    <div className={styles.bar}>
+                        {/* its outline draws itself in after the intro */}
+                        <span className={styles.barLine} aria-hidden="true" />
+                        {/* focusable so keyboard users get the same note as a hover */}
+                        <span className={`${styles.seg} ${styles.recog}`} tabIndex={0} aria-describedby="hero-dpiit-note">
+                            {/* the official logo, shown as issued, on a light plate (its lettering is black) */}
+                            <span className={styles.plate}>
+                                <Image src="/assets/opt/dpiit-startup-india.webp" alt="DPIIT #startupindia" width={480} height={177} className={styles.plateLogo} />
+                            </span>
+                            <span className={styles.recogLabel}>Recognised startup</span>
+                            <span id="hero-dpiit-note" role="tooltip" className={styles.tip}>Recognised by DPIIT, Government of India</span>
+                        </span>
+                        <span className={`${styles.seg} ${styles.segClock}`}><ChennaiClock /></span>
+                        <Link href={BRIEF_HREF} className={`${styles.seg} ${styles.live}`}>
+                            <span className={styles.liveDot} aria-hidden="true" />
+                            Open for projects
+                            {/* the same promise the footer makes */}
+                            <span className={styles.liveMore}>&nbsp;· replies within a working day</span>
+                            <span className={styles.liveArrow} aria-hidden="true">→</span>
+                        </Link>
+                    </div>
+                    {/* phones: the time on its own small line under the bar */}
+                    <span className={styles.phoneClock} aria-hidden="true"><ChennaiClock /></span>
                 </div>
 
                 <h1 className={styles.title}>
@@ -182,7 +242,7 @@ export default function Hero() {
                                         {l.text.slice(0, -1)}
                                         {/* the full stop is its own element so it can hand over to the seed;
                                             the empty mark below sits exactly on the text baseline */}
-                                        <span className={styles.stop}>.<span className={styles.baseMark} /></span>
+                                        <span className={styles.stop} data-hero-stop="">.<span className={styles.baseMark} /></span>
                                         <RippleInk text={l.text} />
                                     </>
                                 ) : l.text}
@@ -214,6 +274,11 @@ export default function Hero() {
                 </div>
 
                 <HexWords />
+            </div>
+
+            {/* a slot that exists from the start, so the hero's exit can fade it (the line itself arrives later) */}
+            <div className={styles.ticker}>
+                <NewsTicker />
             </div>
 
         </section>

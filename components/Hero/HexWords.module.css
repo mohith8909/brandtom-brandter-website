@@ -1,6 +1,6 @@
 /* The services: brand hexagons that open, one at a time, into a pill with the service name */
 .row {
-    margin-top: 72px;
+    margin-top: clamp(32px, 8vh, 72px);
     pointer-events: auto;
 }
 

@@ -5,7 +5,7 @@
     width: 100%;
     overflow: hidden;
     background: var(--c-ink);
-    padding: 130px 6vw 110px;
+    padding: clamp(100px, 15vh, 130px) 6vw clamp(84px, 12vh, 110px);
     isolation: isolate;
 }
 
@@ -46,33 +46,151 @@
     pointer-events: auto;
 }
 
-/* Status chips */
-.chips {
+/* The status bar: one glass capsule holding the DPIIT recognition, the time in Chennai
+   and "Open for projects" (a link to the brief), split by thin dividers */
+.status {
     display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin-bottom: 30px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: clamp(16px, 3.5vh, 30px);
 }
 
-.chip {
+.bar {
+    position: relative;
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    padding: 8px 14px;
-    border: 1px solid rgba(255, 255, 255, 0.14);
+    padding: 4px;
     border-radius: 100px;
-    background: rgba(10, 10, 15, 0.45);
+    background: rgba(10, 10, 15, 0.5);
+    backdrop-filter: blur(8px);
     font-family: var(--font-primary);
     font-size: 0.78rem;
     letter-spacing: 0.04em;
     color: rgba(255, 255, 255, 0.8);
+    pointer-events: auto;
 }
 
-.chipHex {
-    width: 10px;
-    height: 11px;
-    background: var(--gradient-spectrum);
-    clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+.barLine {
+    position: absolute;
+    inset: 0;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: inherit;
+    pointer-events: none;
+}
+
+.seg {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    white-space: nowrap;
+}
+
+/* thin dividers between segments */
+.seg + .seg::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 22%;
+    bottom: 22%;
+    width: 1px;
+    background: rgba(255, 255, 255, 0.14);
+}
+
+/* the action segment has its own pill, so the divider before it isn't needed */
+.seg.live::after {
+    display: none;
+}
+
+.recog {
+    padding-left: 6px;
+    border-radius: 100px;
+    outline: none;
+}
+
+.recog:focus-visible {
+    box-shadow: 0 0 0 2px var(--c-blue);
+}
+
+.plate {
+    display: inline-flex;
+    align-items: center;
+    /* tall enough for the logo's lettering to be read */
+    height: 34px;
+    padding: 4px 12px;
+    border-radius: 100px;
+    background: #fff;
+}
+
+.plateLogo {
+    width: auto;
+    height: 100%;
+}
+
+/* "Recognised by DPIIT, Government of India" under the segment, on hover or focus */
+.tip {
+    position: absolute;
+    left: 6px;
+    top: calc(100% + 10px);
+    z-index: 5;
+    padding: 7px 12px;
+    border-radius: 8px;
+    background: #fff;
+    color: var(--c-ink);
+    font-size: 0.75rem;
+    letter-spacing: 0;
+    white-space: nowrap;
+    opacity: 0;
+    transform: translateY(-4px);
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    pointer-events: none;
+}
+
+.recog:hover .tip,
+.recog:focus-visible .tip {
+    opacity: 1;
+    transform: none;
+}
+
+/* the way in: its own pill inside the bar, with the travelling light */
+.live {
+    margin-left: 4px;
+    padding: 7px 14px;
+    border-radius: 100px;
+    background: rgba(255, 255, 255, 0.06);
+    color: #fff;
+    transition: background 0.3s ease;
+}
+
+.live:hover,
+.live:focus-visible {
+    background: rgba(255, 255, 255, 0.12);
+}
+
+/* "· replies within a working day" slides open on hover */
+.liveMore {
+    display: inline-block;
+    max-width: 0;
+    overflow: hidden;
+    opacity: 0;
+    color: rgba(255, 255, 255, 0.65);
+    transition: max-width 0.5s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+}
+
+.live:hover .liveMore,
+.live:focus-visible .liveMore {
+    max-width: 240px;
+    opacity: 1;
+}
+
+.liveArrow {
+    transition: transform 0.3s ease;
+}
+
+.live:hover .liveArrow {
+    transform: translateX(3px);
 }
 
 .liveDot {
@@ -81,6 +199,60 @@
     border-radius: 50%;
     background: var(--c-lime);
     animation: pulse 2s infinite;
+}
+
+.phoneClock {
+    display: none;
+}
+
+/* The clock: each digit rolls up to its new value when the minute changes */
+.clock {
+    display: inline-flex;
+    letter-spacing: 0;
+}
+
+/* each digit as wide as a "0", centred, so the time doesn't spread out or jump as it rolls */
+.digit {
+    display: inline-block;
+    width: 1ch;
+    text-align: center;
+    height: 1.2em;
+    overflow: hidden;
+    vertical-align: bottom;
+    line-height: 1.2em;
+}
+
+.digitCol {
+    display: flex;
+    flex-direction: column;
+    transform: translateY(calc(var(--d) * -1.2em));
+    transition: transform 0.7s cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+/* "Open for projects": a spark of light travels slowly round its pill's edge */
+@property --beam {
+    syntax: '<angle>';
+    inherits: false;
+    initial-value: 0deg;
+}
+
+.live::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    padding: 1px;
+    background: conic-gradient(from var(--beam), transparent 0 72%, rgba(255, 51, 37, 0.9) 84%, #8FD73A 94%, transparent 100%);
+    /* only the 1px ring shows: the middle is cut out */
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    animation: beam 5s linear infinite;
+    pointer-events: none;
+}
+
+@keyframes beam {
+    to { --beam: 360deg; }
 }
 
 @keyframes pulse {
@@ -93,11 +265,12 @@
 .title {
     font-family: var(--font-primary);
     font-weight: 700;
-    font-size: clamp(2.5rem, 9.4vw, 10.5rem);
+    /* by width, but no taller than a short screen allows */
+    font-size: clamp(2.5rem, min(9.4vw, 15vh), 10.5rem);
     line-height: 0.92;
     letter-spacing: -0.045em;
     color: var(--color-white);
-    margin-bottom: 30px;
+    margin-bottom: clamp(18px, 3.5vh, 30px);
 }
 
 /* Each line masks its slide-up animation; the bottom padding leaves room for descenders
@@ -153,13 +326,12 @@
     to { background-position: 250% 50%; }
 }
 
-/* Subtitle and buttons side by side on desktop */
+/* Subtitle, then the buttons under it: one column on the left, the right half is the logo's */
 .row {
     display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 40px;
-    flex-wrap: wrap;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: clamp(20px, 3.5vh, 30px);
 }
 
 .subtitle {
@@ -235,7 +407,7 @@
         padding: 110px 22px 100px;
     }
 
-    .chips {
+    .status {
         margin-bottom: 22px;
     }
 
@@ -247,6 +419,9 @@
 @media (prefers-reduced-motion: reduce) {
     .lineInner { transform: none; }
     .spectrum, .liveDot { animation: none; }
+    .digitCol { transition: none; }
+    .live::before { display: none; }
+    .liveMore { transition: none; }
 }
 
 /* Phones: let the headline use the full width ("From Thoughts" is the longest line) */
@@ -336,5 +511,55 @@
         content: '';
         position: absolute;
         inset: -10px -8px;
+    }
+}
+
+/* the latest headlines, along the bottom edge above the fade into the next section */
+.ticker {
+    position: absolute;
+    z-index: 2;
+    left: 6vw;
+    right: 6vw;
+    bottom: clamp(20px, 4vh, 34px);
+}
+
+@media (max-width: 900px) {
+    .ticker {
+        bottom: 26px;
+        left: 22px;
+        /* clear of the floating WhatsApp button */
+        right: 96px;
+    }
+}
+
+/* HeroMark's box (its own styles are in HeroMark.module.css); named here so the hero's
+   exit can fade it */
+.mark {
+    will-change: opacity;
+}
+
+/* Phones: the bar keeps the logo and the way in; the time drops to a small line under it */
+@media (max-width: 600px) {
+    .recogLabel,
+    .segClock {
+        display: none;
+    }
+
+    .phoneClock {
+        display: block;
+        padding-left: 14px;
+        font-family: var(--font-primary);
+        font-size: 0.72rem;
+        letter-spacing: 0.04em;
+        color: rgba(255, 255, 255, 0.55);
+    }
+
+    .seg {
+        padding: 5px 10px;
+    }
+
+    .plate {
+        height: 30px;
+        padding: 3px 10px;
     }
 }
