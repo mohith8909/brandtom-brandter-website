@@ -1,0 +1,667 @@
+/* The hero's app window: a product-demo card showing the open service at work (wide screens only) */
+.window {
+    position: absolute;
+    z-index: 2;
+    right: 6vw;
+    top: 61%;
+    width: min(31vw, 52vh, 460px);
+    transform: translateY(-50%);
+    display: block;
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(14, 14, 20, 0.72);
+    backdrop-filter: blur(14px);
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45);
+    color: #fff;
+    font-family: var(--font-primary);
+    overflow: hidden;
+    pointer-events: auto;
+    transition: border-color 0.4s ease;
+}
+
+.window:hover,
+.window:focus-visible {
+    border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+}
+
+.bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    font-size: 0.78rem;
+    color: rgba(255, 255, 255, 0.75);
+}
+
+.dots {
+    display: flex;
+    gap: 6px;
+}
+
+.dots i {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.14);
+}
+
+.title {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    animation: titleIn 0.4s ease both;
+}
+
+@keyframes titleIn {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: none; }
+}
+
+.dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    background: var(--accent);
+    transition: background 0.4s ease;
+}
+
+.body {
+    position: relative;
+    aspect-ratio: 4 / 3;
+}
+
+.scene {
+    position: absolute;
+    inset: 0;
+    padding: 18px;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(8px);
+    transition: opacity 0.35s ease, transform 0.35s ease, visibility 0s 0.35s;
+}
+
+.active {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    transition: opacity 0.35s ease 0.1s, transform 0.35s ease 0.1s;
+}
+
+.cursor {
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    opacity: 0;
+    z-index: 3;
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5));
+}
+
+.cursor path {
+    fill: #fff;
+    stroke: #0a0a0f;
+    stroke-width: 1;
+}
+
+/* Brand Strategy: positioning map */
+.map {
+    position: absolute;
+    inset: 18px;
+}
+
+.axisX,
+.axisY {
+    position: absolute;
+    background: rgba(255, 255, 255, 0.18);
+}
+
+.axisX { left: 0; right: 0; top: 50%; height: 1px; }
+.axisY { top: 0; bottom: 0; left: 50%; width: 1px; }
+
+.axisLabel {
+    position: absolute;
+    font-size: 0.66rem;
+    letter-spacing: 0.04em;
+    color: rgba(255, 255, 255, 0.45);
+}
+
+.top { top: 0; left: 52%; }
+.bottom { bottom: 0; left: 52%; }
+.left { left: 0; top: calc(50% + 4px); }
+.right { right: 0; top: calc(50% + 4px); }
+
+.rival {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    margin: -5px 0 0 -5px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.28);
+}
+
+.brand {
+    position: absolute;
+    width: 16px;
+    height: 16px;
+    margin: -8px 0 0 -8px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 25%, transparent);
+    z-index: 2;
+}
+
+.ring {
+    position: absolute;
+    left: 72%;
+    top: 25%;
+    width: 34%;
+    aspect-ratio: 1;
+    margin: -17% 0 0 -17%;
+    border-radius: 50%;
+    border: 1px dashed color-mix(in srgb, var(--accent) 70%, transparent);
+    opacity: 0;
+}
+
+.tag {
+    position: absolute;
+    left: 72%;
+    top: 25%;
+    transform: translate(-50%, 18px);
+    margin-top: 10px;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: var(--accent);
+    color: #0a0a0f;
+    font-size: 0.68rem;
+    font-weight: 700;
+    white-space: nowrap;
+    opacity: 0;
+}
+
+/* Content & Copywriting: editor */
+.tools {
+    display: flex;
+    gap: 6px;
+}
+
+.tools span {
+    padding: 4px 9px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.07);
+    font-size: 0.7rem;
+    color: rgba(255, 255, 255, 0.7);
+}
+
+.headline {
+    position: relative;
+    margin: 22px 0 14px;
+    font-size: clamp(0.95rem, 1.4vw, 1.3rem);
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+}
+
+.swap {
+    white-space: nowrap;
+}
+
+.weak {
+    position: relative;
+}
+
+.strike {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 55%;
+    height: 2px;
+    background: #ff3325;
+    transform-origin: left;
+    transform: scaleX(0);
+}
+
+.strong {
+    color: var(--accent);
+    filter: brightness(1.5);
+}
+
+.lines {
+    display: grid;
+    gap: 7px;
+}
+
+.lines i {
+    height: 6px;
+    border-radius: 3px;
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.lines i:nth-child(1) { width: 92%; }
+.lines i:nth-child(2) { width: 78%; }
+.lines i:nth-child(3) { width: 54%; }
+
+.note {
+    position: absolute;
+    left: 18px;
+    bottom: 18px;
+    padding: 4px 9px;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--accent) 22%, transparent);
+    font-size: 0.7rem;
+    opacity: 0;
+}
+
+/* Digital Marketing: dashboard */
+.chips {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.chips span {
+    padding: 4px 9px;
+    border-radius: 100px;
+    background: rgba(255, 255, 255, 0.07);
+    font-size: 0.7rem;
+    color: rgba(255, 255, 255, 0.7);
+}
+
+.chips .live {
+    margin-left: auto;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    background: transparent;
+}
+
+.chips .live.on {
+    border-color: var(--accent);
+    color: var(--accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.tiles {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin: 14px 0 10px;
+}
+
+.tile {
+    padding: 8px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.05);
+    font-size: 0.66rem;
+    color: rgba(255, 255, 255, 0.55);
+}
+
+.bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 3px;
+    height: 22px;
+    margin-top: 6px;
+}
+
+.bars i {
+    flex: 1;
+    border-radius: 2px;
+    background: var(--accent);
+    opacity: 0.85;
+}
+
+.chart {
+    display: block;
+    width: 100%;
+    height: 34%;
+}
+
+.trend {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 2.5;
+    vector-effect: non-scaling-stroke;
+}
+
+.area {
+    fill: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+/* Creative Campaigns: concept board */
+.board {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    height: 100%;
+    align-items: center;
+}
+
+.card {
+    position: relative;
+    display: grid;
+    gap: 4px;
+    padding: 8px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    font-size: 0.66rem;
+    color: rgba(255, 255, 255, 0.55);
+}
+
+.card b {
+    color: #fff;
+    font-size: 0.74rem;
+}
+
+.thumb {
+    height: 0;
+    padding-bottom: 80%;
+    border-radius: 6px;
+    background: var(--t);
+    opacity: 0.85;
+}
+
+.pick {
+    position: absolute;
+    left: 50%;
+    top: -12px;
+    transform: translateX(-50%);
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: var(--accent);
+    color: #0a0a0f;
+    font-weight: 700;
+    white-space: nowrap;
+    opacity: 0;
+}
+
+/* Brand Communication: one message, three channels */
+.links {
+    position: absolute;
+    inset: 18px;
+    width: calc(100% - 36px);
+    height: calc(100% - 36px);
+    overflow: visible;
+}
+
+.links path {
+    fill: none;
+    stroke: color-mix(in srgb, var(--accent) 80%, #fff);
+    /* in the drawing's own units, so the draw-in (pathLength) measures true */
+    stroke-width: 0.5;
+}
+
+.links circle {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+}
+
+.msg {
+    position: absolute;
+    left: 50%;
+    top: 14%;
+    transform: translateX(-50%);
+    padding: 9px 14px;
+    border-radius: 12px 12px 12px 3px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 0.8rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.chans {
+    position: absolute;
+    left: 18px;
+    right: 18px;
+    bottom: 18px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+}
+
+.chan {
+    position: relative;
+    display: grid;
+    gap: 5px;
+    padding: 8px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    font-size: 0.68rem;
+    color: #fff;
+}
+
+.chan i {
+    height: 4px;
+    border-radius: 2px;
+    background: rgba(255, 255, 255, 0.12);
+}
+
+.chan i + i {
+    width: 60%;
+}
+
+.tick {
+    position: absolute;
+    right: 6px;
+    top: 6px;
+    font-size: 0.66rem;
+    color: var(--c-lime);
+}
+
+/* Graphic Designing: design canvas */
+.canvas {
+    position: absolute;
+    inset: 18px 18px 52px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background-image: radial-gradient(rgba(255, 255, 255, 0.12) 1px, transparent 1px);
+    background-size: 14px 14px;
+}
+
+.shape {
+    position: absolute;
+    top: 50%;
+    width: 18%;
+    aspect-ratio: 1;
+    margin-top: -9%;
+    background: rgba(255, 255, 255, 0.25);
+    transition: background 0.5s ease;
+}
+
+.sq { left: 14%; border-radius: 6px; }
+.ci { left: 41%; border-radius: 50%; }
+.hx { left: 68%; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
+
+.painted .shape {
+    background: var(--accent);
+}
+
+.painted .ci {
+    background: color-mix(in srgb, var(--accent) 60%, #fff);
+}
+
+.guideH,
+.guideV {
+    position: absolute;
+    background: #ff3cac;
+    opacity: 0;
+}
+
+.guideH { left: 4%; right: 4%; top: 50%; height: 1px; }
+.guideV { top: 8%; bottom: 8%; left: 50%; width: 1px; }
+
+.swatches {
+    position: absolute;
+    left: 18px;
+    bottom: 18px;
+    display: flex;
+    gap: 8px;
+}
+
+.swatches span {
+    width: 20px;
+    height: 20px;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+/* Content Production: video editor */
+.preview {
+    position: relative;
+    height: 52%;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.05);
+    overflow: hidden;
+}
+
+.frame {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+}
+
+.play {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 40px;
+    height: 40px;
+    margin: -20px 0 0 -20px;
+    display: grid;
+    place-items: center;
+    padding-left: 3px;
+    border-radius: 50%;
+    background: rgba(10, 10, 15, 0.75);
+    color: #fff;
+    font-size: 0.9rem;
+    opacity: 0;
+}
+
+.timeline {
+    position: relative;
+    display: grid;
+    gap: 6px;
+    margin-top: 12px;
+}
+
+.track {
+    display: flex;
+    gap: 4px;
+    height: 14px;
+    padding: 2px;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.track i {
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--accent) 75%, transparent);
+}
+
+.track i.audio {
+    background: repeating-linear-gradient(90deg, rgba(143, 215, 58, 0.6) 0 2px, transparent 2px 4px);
+}
+
+.head {
+    position: absolute;
+    top: -6px;
+    bottom: -4px;
+    width: 2px;
+    margin-left: -1px;
+    background: #ff3325;
+}
+
+/* ATL / BTL Promotions: city map and billboard */
+.roads {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.roads path {
+    fill: none;
+    stroke: rgba(255, 255, 255, 0.16);
+    stroke-width: 2.2;
+}
+
+.city {
+    position: absolute;
+    left: 18px;
+    bottom: 16px;
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    color: rgba(255, 255, 255, 0.45);
+}
+
+.pinAt {
+    position: absolute;
+}
+
+.pin {
+    position: absolute;
+    left: -7px;
+    top: -18px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50% 50% 50% 0;
+    transform: rotate(-45deg);
+    background: var(--accent);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+}
+
+.spot {
+    position: absolute;
+    left: -14px;
+    top: -6px;
+    width: 28px;
+    height: 12px;
+    border-radius: 50%;
+    border: 1px solid var(--accent);
+}
+
+.billboard {
+    position: absolute;
+    right: 18px;
+    top: 18px;
+    width: 38%;
+    display: grid;
+    gap: 5px;
+    padding: 10px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: rgba(255, 255, 255, 0.5);
+    transition: background 0.4s ease, color 0.4s ease, box-shadow 0.4s ease;
+}
+
+.billboard i {
+    height: 4px;
+    border-radius: 2px;
+    background: rgba(255, 255, 255, 0.15);
+}
+
+.billboard i + i {
+    width: 55%;
+}
+
+.billboard.lit {
+    background: var(--accent);
+    color: #fff;
+    box-shadow: 0 0 30px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.billboard.lit i {
+    background: rgba(255, 255, 255, 0.55);
+}
+
+/* the right half only exists on wide screens */
+@media (max-width: 1000px), (max-aspect-ratio: 1/1) {
+    .window {
+        display: none;
+    }
+}

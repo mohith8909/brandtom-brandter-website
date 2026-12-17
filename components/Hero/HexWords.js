@@ -26,7 +26,8 @@ const WORDS = [
     { label: 'Content Production', slug: 'content-production', color: 'var(--c-paper)', ink: 'var(--c-ink)' },
     { label: 'ATL / BTL Promotions', slug: 'creative-campaigns', color: 'var(--c-coral)', ink: 'var(--c-ink)' },
 ];
-const CYCLE_MS = 2600;
+// long enough for the service's scene in the hero's app window (ServiceWindow) to play
+const CYCLE_MS = 4200;
 const MID = (WORDS.length - 1) / 2;
 
 export default function HexWords() {
@@ -62,9 +63,10 @@ export default function HexWords() {
         return () => { clearTimeout(first); clearInterval(id); io.disconnect(); };
     }, [shown]);
 
-    // the shape in the hero's right half becomes the open service (HeroMark listens)
+    // the app window in the hero's right half plays the open service's scene (ServiceWindow)
     useEffect(() => {
-        window.dispatchEvent(new CustomEvent('bb:service', { detail: { index: open, color: WORDS[open]?.color } }));
+        if (open < 0) return;
+        window.dispatchEvent(new CustomEvent('bb:service', { detail: { index: open, label: WORDS[open].label, slug: WORDS[open].slug, color: WORDS[open].color } }));
     }, [open]);
 
     // the water behind the hero ripples where a hexagon opens (HeroGlass listens for bb:splash)

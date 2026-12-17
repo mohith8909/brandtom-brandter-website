@@ -5,8 +5,8 @@ import Image from 'next/image';
 import styles from './Hero.module.css';
 import HexWords from './HexWords';
 import HeroGlass from './HeroGlass';
-import HeroMark from './HeroMark';
 import NewsTicker from './NewsTicker';
+import ServiceWindow from './ServiceWindow';
 import Tilt3D from '../Motion/Tilt3D';
 import { gsap, useGSAP, prefersReducedMotion, whenIntroDone } from '../Motion/gsap';
 import { BRIEF_HREF } from '../site';
@@ -128,7 +128,6 @@ export default function Hero() {
                 .call(() => {
                     // the headline has settled: now the full stop can be measured
                     buildSeed();
-                    window.dispatchEvent(new Event('bb:headline')); // HeroMark grows out of it
                 });
         });
 
@@ -144,7 +143,7 @@ export default function Hero() {
             .to(lineB, { xPercent: 16 }, 0)
             .to(q(`.${styles.content}`), { yPercent: -22, duration: 0.7 }, 0)
             .to(q(`.${styles.content}`), { autoAlpha: 0, duration: 0.4 }, 0.25)
-            .to(q(`.${styles.mark}, .${styles.ticker}`), { autoAlpha: 0, duration: 0.3 }, 0)
+            .to(q(`.${styles.ticker}, .${styles.windowSlot}`), { autoAlpha: 0, duration: 0.3 }, 0)
             // (no blur here: blurring the full-screen water every frame made scrolling stutter)
             .to(q(`.${styles.glass}`), { scale: 1.12 }, 0)
             .fromTo(q(`.${styles.sink}`), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.55 }, 0);
@@ -196,8 +195,10 @@ export default function Hero() {
             {/* darkens over the water as the hero scrolls away */}
             <div className={styles.sink} aria-hidden="true" />
 
-            {/* the logo's hexagons, grown out of the full stop (wide screens) */}
-            <HeroMark className={styles.mark} />
+            {/* the open service at work, in a small app window (wide screens) */}
+            <div className={styles.windowSlot}>
+                <ServiceWindow />
+            </div>
 
             {/* the full stop that becomes the story's first thought */}
             <span className={styles.seed} aria-hidden="true">

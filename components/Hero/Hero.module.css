@@ -532,12 +532,6 @@
     }
 }
 
-/* HeroMark's box (its own styles are in HeroMark.module.css); named here so the hero's
-   exit can fade it */
-.mark {
-    will-change: opacity;
-}
-
 /* Phones: the bar keeps the logo and the way in; the time drops to a small line under it */
 @media (max-width: 600px) {
     .recogLabel,
@@ -562,4 +556,9 @@
         height: 30px;
         padding: 3px 10px;
     }
+}
+
+/* holds the service window (ServiceWindow.module.css), so the hero's exit can fade it */
+.windowSlot {
+    will-change: opacity;
 }
