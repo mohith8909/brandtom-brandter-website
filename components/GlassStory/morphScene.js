@@ -914,7 +914,6 @@ export function createMorphScene(canvas, { onFrame } = {}) {
         setEdge: (px) => { edge = Math.max(0, px); if (!raf) draw(performance.now()); },
         jump: (t) => { target = T = Math.max(0, Math.min(12, t)); draw(performance.now()); onFrame?.(T); },
         setActive: (on) => { active = on; if (on) wake(); },
-        calibrate: () => {},
         // Craft's panels on screen (CSS px), for the service links laid over them: 0..5 the
         // panels, 6 the chosen cell in the middle; `show` is how far they are in (0..1)
         panels: () => {

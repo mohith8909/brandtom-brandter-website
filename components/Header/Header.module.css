@@ -16,11 +16,6 @@
     transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), padding 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* the story's widescreen moment (html.cinema, set by GlassStory) */
-:global(html.cinema) .header {
-    transform: translateY(-140%);
-}
-
 .capsule {
     position: relative;
     z-index: 2; /* above the site menu, so its close button stays in reach */

@@ -3,23 +3,16 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import styles from './GlassStory.module.css';
 import { createStepper } from './stepper';
-import { gsap, ScrollTrigger, prefersReducedMotion, whenIntroDone } from '../Motion/gsap';
+import { gsap, ScrollTrigger, prefersReducedMotion } from '../Motion/gsap';
 import { SERVICES, serviceHref } from '../site';
 
 /*
- * The homepage story, scrubbed by scroll. Now drawn as flat motion graphics (morphScene.js):
- * one hexagon that keeps changing shape, from a spark to the logo. The earlier live 3D glass
- * version (scene.js) takes the same calls.
+ * The homepage story, scrubbed by scroll, drawn as flat motion graphics (morphScene.js):
+ * one hexagon that keeps changing shape, from a spark to the logo.
  * Captions run on a paused GSAP timeline that follows the scene's eased story time, so
- * words and glass always move together. Visitors without WebGL2, or with reduced motion,
- * get the same story as six still frames (StillStory, below).
+ * words and shapes always move together. Visitors with reduced motion get the same story
+ * as six still frames (StillStory, below).
  */
-
-// Which version of the story plays: 'morph' (flat motion graphics, morphScene.js) or '3d'
-// (live 3D glass, scene.js). Both take the same calls and share the captions below.
-const MODE = 'morph';
-const THREE = MODE === '3d';
-const MORPH = MODE === 'morph';
 
 // Craft's six panels and the cell in the middle are the real services, linked to their cards on
 // the Services page (in the panels' order: phone, billboard, film, chat, video, poster, middle)
@@ -64,10 +57,6 @@ const warp = (progress) => {
     return T_END;
 };
 
-const hasWebGL2 = () => {
-    try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; }
-};
-
 export default function GlassStory() {
     const [lite, setLite] = useState(false);
     const root = useRef(null);
@@ -75,9 +64,9 @@ export default function GlassStory() {
     const skipRef = useRef(null);
 
     useEffect(() => {
-        if (prefersReducedMotion() || (THREE && !hasWebGL2())) { setLite(true); return; } // (only the 3D version needs WebGL)
+        if (prefersReducedMotion()) { setLite(true); return; }
         const el = root.current;
-        let scene = null, dead = false, st = null, vis = null, cancelCalib = null, measureRef = null;
+        let scene = null, dead = false, st = null, vis = null, measureRef = null;
         // draw only while the story is on screen and its canvas hasn't faded out below
         let seen = false, gone = false;
         const syncActive = () => scene?.setActive(seen && !gone);
@@ -110,39 +99,10 @@ export default function GlassStory() {
                 tl.set(s, { autoAlpha: 0 }, Math.max(out + 0.35, next.at));
             }
         });
-        // widescreen bars slide in for the dive and the head build
-        const bars = q(`.${styles.letterbox}`);
-        gsap.set(bars, { scaleY: 0 });
-        if (THREE) {
-            tl.to(bars, { scaleY: 1, duration: 0.55, ease: 'power2.inOut' }, 6.8);
-            tl.to(bars, { scaleY: 0, duration: 0.6, ease: 'power2.inOut' }, 9.85);
-        }
-        // a flash of light as the camera passes through the work screen, covering the cut to the head
-        const flash = q(`.${styles.flash}`);
-        gsap.set(flash, { autoAlpha: 0 });
-        if (THREE) {
-            tl.to(flash, { autoAlpha: 0.9, duration: 0.12, ease: 'power2.in' }, 7.45);
-            tl.to(flash, { autoAlpha: 0, duration: 0.4, ease: 'power2.out' }, 7.6);
-        }
-        // 2. the last frame settles into the page's ink, so the next section follows without a seam
-        const endFade = q(`.${styles.endFade}`);
-        gsap.set(endFade, { autoAlpha: 0 });
-        if (!MORPH) tl.to(endFade, { autoAlpha: 1, duration: 0.7, ease: 'none' }, 11.2);
-        // (motion graphics: ink floods back over the page colour at the end, so the words turn light)
-        if (MORPH) tl.fromTo(el, { color: '#0A0A0F', '--story-bg': '#F4F1EC' }, { color: '#F4F1EC', '--story-bg': '#0A0A0F', duration: 0.4, ease: 'none' }, 11.4);
-        // 3. the progress bar steps back (but stays usable) while the widescreen bars are in
-        if (THREE) {
-            tl.to(q(`.${styles.bar}`), { opacity: 0.4, duration: 0.3 }, 6.75);
-            tl.to(q(`.${styles.bar}`), { opacity: 1, duration: 0.3 }, 10.1);
-        }
+        // ink floods back over the page colour at the end, so the next section follows without a seam
+        tl.fromTo(el, { color: '#0A0A0F', '--story-bg': '#F4F1EC' }, { color: '#F4F1EC', '--story-bg': '#0A0A0F', duration: 0.4, ease: 'none' }, 11.4);
         tl.to({}, { duration: 0.01 }, T_END);
 
-        let cine = false;
-        const setCine = (on) => {
-            if (on === cine) return;
-            cine = on;
-            document.documentElement.classList.toggle('cinema', on);
-        };
         // the dot of the part on screen lights up
         const dots = q(`.${styles.dot}`);
         let lit = -1;
@@ -218,10 +178,9 @@ export default function GlassStory() {
 
         const onFrame = (T) => {
             tl.time(T, false);
-            if (MORPH) placePanels();
+            placePanels();
             if (picked >= 0 && (T < 5.6 || T > 7.0)) pick(-1);   // a pick lasts while Craft is on screen
             light(T);
-            setCine(THREE && T > 6.8 && T < 10.1 && !!st?.isActive);
             gsap.set(bar, { scaleX: T / T_END });
         };
 
@@ -230,8 +189,7 @@ export default function GlassStory() {
         st = ScrollTrigger.create({
             trigger: el,
             start: 'top top',
-            // (the motion graphics are scrubbed freely, so they get a longer run of scroll than the 3D story)
-            end: () => `+=${window.innerHeight * (!THREE ? 5 : (window.innerWidth < window.innerHeight ? 4.2 : 4.8))}`,
+            end: () => `+=${window.innerHeight * 5}`,
             pin: true,
             refreshPriority: 1,
             // while the story holds the screen, the floating buttons step aside (see their CSS)
@@ -301,9 +259,8 @@ export default function GlassStory() {
             }
         };
 
-        // Phones can take the 3D drawing away (switching apps, low memory). Rather than leave
-        // a frozen black panel, swap in the light 2D version of the story, keeping the visitor
-        // where they were on the page.
+        // If the scene can't start, swap in the still frames, keeping the visitor where they
+        // were on the page.
         const fallBack = () => {
             if (dead) return;
             const wasPinned = st?.isActive;
@@ -314,13 +271,11 @@ export default function GlassStory() {
                 if (wasPinned) document.getElementById('story')?.scrollIntoView({ block: 'start' });
             });
         };
-        const onLost = (e) => { e.preventDefault(); fallBack(); };
-        canvas.current.addEventListener('webglcontextlost', onLost);
 
-        (MORPH ? import('./morphScene') : import('./scene')).then((mod) => {
+        import('./morphScene').then((mod) => {
             if (dead) return;
             try {
-                scene = MORPH ? mod.createMorphScene(canvas.current, { onFrame }) : mod.createScene(canvas.current, { onFrame });
+                scene = mod.createMorphScene(canvas.current, { onFrame });
             } catch {
                 fallBack();
                 return;
@@ -367,7 +322,7 @@ export default function GlassStory() {
             const copy = q(`.${styles.copy}`)[0];
             const setEdge = (px) => {
                 scene?.setEdge?.(px);
-                if (MORPH && copy) copy.style.opacity = Math.max(0, Math.min(1, (0.5 - px / window.innerHeight) / 0.3));
+                if (copy) copy.style.opacity = Math.max(0, Math.min(1, (0.5 - px / window.innerHeight) / 0.3));
             };
             // draw only while some of the story is on screen. Worked out from the scroll position,
             // like the story itself (the browser's own visibility reports could arrive stale and
@@ -384,29 +339,19 @@ export default function GlassStory() {
             setEdge(st.start - vis.scroll());
             seen = vis.isActive;
             syncActive();
-            if (THREE) {
-                // once the intro is over and the page is idle, find the right quality level
-                cancelCalib = whenIntroDone(() => {
-                    const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 300));
-                    idle(() => { if (!dead) scene.calibrate(); }, { timeout: 2500 });
-                });
-            }
         });
 
         const onResize = () => { scene?.resize(); measureRef?.(); };
         const onRefreshDone = () => measureRef?.();
         ScrollTrigger.addEventListener('refresh', onRefreshDone);
         window.addEventListener('resize', onResize);
-        const cv = canvas.current;
         function teardown() {
             if (dead) return;
             dead = true;
             skipRef.current = null;
-            cv.removeEventListener('webglcontextlost', onLost);
             document.documentElement.classList.remove('story-pinned');
             window.removeEventListener('resize', onResize);
             vis?.kill();
-            cancelCalib?.();
             el.removeEventListener('click', onDot);
             panelsEl?.removeEventListener('pointerover', onPanelOver);
             panelsEl?.removeEventListener('pointerout', onPanelOut);
@@ -422,7 +367,6 @@ export default function GlassStory() {
             exit.scrollTrigger?.kill();
             exit.kill();
             tl.kill();
-            document.documentElement.classList.remove('cinema');
             scene?.dispose();
         }
         return teardown;
@@ -432,7 +376,7 @@ export default function GlassStory() {
 
     return (
         <div className={styles.pinWrap}>
-            <section ref={root} className={`${styles.story} ${MORPH ? styles.morph : ''}`} id="story" data-chapter="Our Story" aria-labelledby="glass-story-h">
+            <section ref={root} className={`${styles.story} ${styles.morph}`} id="story" data-chapter="Our Story" aria-labelledby="glass-story-h">
                 <h2 id="glass-story-h" className={styles.srOnly}>How one idea becomes a brand</h2>
                 {/* the whole story for screen readers (the captions on screen show one part at a time) */}
                 <ol className={styles.srOnly}>
@@ -444,20 +388,14 @@ export default function GlassStory() {
                     ))}
                 </ol>
                 <canvas ref={canvas} className={styles.canvas} aria-hidden="true" />
-                {MORPH && (
-                    <nav className={styles.panels} aria-label="Our services">
-                        {CRAFT.map((c) => (
-                            <Link key={c.slug} href={serviceHref(c.slug)} data-k={c.k} aria-label={c.name} data-cursor-small
-                                className={`${styles.panel} ${c.k === 6 ? styles.panelCore : ''} ${c.k === 3 ? styles.panelDark : ''}`}>
-                                <span className={styles.panelLabel}>{c.short}</span>
-                            </Link>
-                        ))}
-                    </nav>
-                )}
-                <span className={`${styles.letterbox} ${styles.lbTop}`} aria-hidden="true" />
-                <span className={`${styles.letterbox} ${styles.lbBottom}`} aria-hidden="true" />
-                <span className={styles.flash} aria-hidden="true" />
-                <span className={styles.endFade} aria-hidden="true" />
+                <nav className={styles.panels} aria-label="Our services">
+                    {CRAFT.map((c) => (
+                        <Link key={c.slug} href={serviceHref(c.slug)} data-k={c.k} aria-label={c.name} data-cursor-small
+                            className={`${styles.panel} ${c.k === 6 ? styles.panelCore : ''} ${c.k === 3 ? styles.panelDark : ''}`}>
+                            <span className={styles.panelLabel}>{c.short}</span>
+                        </Link>
+                    ))}
+                </nav>
 
                 <div className={styles.copy}>
                     {STEPS.map((s) => (
@@ -476,8 +414,8 @@ export default function GlassStory() {
                                         <span key={i}><span className={styles.mask}><span className={styles.word}>{w}</span></span>{' '}</span>
                                     ))}
                             </p>
-                            <p className={`${styles.sub} ${styles.fade} ${s.services && MORPH ? styles.subCraft : ''}`} aria-hidden="true">{s.sub}</p>
-                            {s.services && MORPH && (
+                            <p className={`${styles.sub} ${styles.fade} ${s.services ? styles.subCraft : ''}`} aria-hidden="true">{s.sub}</p>
+                            {s.services && (
                                 // touch screens: the services as tags; the first tap shows one, the second opens it
                                 <div className={`${styles.svcTap} ${styles.fade}`}>
                                     <div className={styles.svcChips}>
@@ -497,7 +435,7 @@ export default function GlassStory() {
                                     </div>
                                 </div>
                             )}
-                            {s.services && MORPH && (
+                            {s.services && (
                                 <div className={styles.svcCards} aria-hidden="true">
                                     {CRAFT.map((c) => (
                                         <div key={c.slug} className={styles.svcCard} data-k={c.k} style={{ '--svc': c.color }}>

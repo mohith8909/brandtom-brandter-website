@@ -42,12 +42,15 @@ void main(){
     vec2 dx = vec2(uTexel.x, 0.0), dy = vec2(0.0, uTexel.y);
     // Nine neighbours, edges weighted 4x the corners: rings stay round instead of
     // turning slightly square along the grid
-    float edges = texture(uState, uv - dx).r + texture(uState, uv + dx).r +
-                  texture(uState, uv - dy).r + texture(uState, uv + dy).r;
+    vec4 e4 = texture(uState, uv - dx) + texture(uState, uv + dx) +
+              texture(uState, uv - dy) + texture(uState, uv + dy);
     float corners = texture(uState, uv - dx - dy).r + texture(uState, uv + dx - dy).r +
                     texture(uState, uv - dx + dy).r + texture(uState, uv + dx + dy).r;
-    float avg = (edges * 4.0 + corners) / 20.0;
+    float avg = (e4.r * 4.0 + corners) / 20.0;
     s.g += (avg - s.r) * 2.0;
+    // Viscosity: the finest, grid-sized wiggles die out fast while the long waves travel on,
+    // so a drop sends out a few clean rings instead of a tight stack of grooves
+    s.g += (e4.g * 0.25 - s.g) * 0.08;
     // Open water: a soft band along the screen edges soaks waves up, so they run off
     // the screen instead of bouncing back off an invisible wall
     vec2 e = min(uv, 1.0 - uv) * vec2(uAspect, 1.0);
@@ -72,6 +75,7 @@ uniform vec2 uSimTexel;
 uniform vec2 uRes;
 uniform float uT;
 uniform float uFade;
+uniform float uScale;   // simulation cells across / 320: keeps slopes the same at any resolution
 out vec4 o;
 
 float blob(vec2 p, vec2 c, float r){ vec2 d = p - c; return exp(-dot(d, d) / (r * r)); }
@@ -115,18 +119,19 @@ void main(){
     float hu = texture(uState, uv + vec2(0.0, uSimTexel.y)).r;
 
     // Surface normal from the height field
-    vec3 n = normalize(vec3(hl - hr, hd - hu, 0.025) + vec3(breeze(uv * asp, uT) * 0.00012, 0.0));
+    vec3 n = normalize(vec3((hl - hr) * uScale, (hd - hu) * uScale, 0.025) + vec3(breeze(uv * asp, uT) * 0.00012, 0.0));
 
-    // Refraction: the lights below bend through the surface, red bending least
+    // Refraction: the lights below bend through the surface (water splits colour only a little)
     vec2 off = n.xy * 0.05 / asp;
     vec3 col = vec3(
-        scene(uv + off * 0.94, asp).r,
+        scene(uv + off * 0.975, asp).r,
         scene(uv + off, asp).g,
-        scene(uv + off * 1.07, asp).b);
+        scene(uv + off * 1.03, asp).b);
 
-    // Caustics: where the surface curves like a lens, light gathers
-    float lap = hl + hr + hd + hu - 4.0 * h;
-    float caustic = clamp(lap * 230.0, -0.45, 1.6);
+    // Caustics: where the surface curves like a lens, light gathers (softly, so the rings
+    // read as light on water rather than dark grooves)
+    float lap = (hl + hr + hd + hu - 4.0 * h) * uScale * uScale;
+    float caustic = clamp(lap * 150.0, -0.3, 1.2);
     col *= 1.0 + caustic;
     col += vec3(0.9, 0.95, 1.0) * max(caustic, 0.0) * 0.025;
 
@@ -145,6 +150,10 @@ void main(){
     vec3 sky = mix(vec3(0.12, 0.14, 0.22), vec3(0.55, 0.62, 0.78), smoothstep(-0.2, 0.6, R.y));
     sky += vec3(1.0, 0.85, 0.8) * smoothstep(0.93, 0.99, dot(R, normalize(vec3(-0.35, 0.5, 0.8)))) * 0.8;
     col += sky * fres * 0.75;
+    // a wide window of light mirrored in the wave faces: its hard edge gives the rings the
+    // crisp, wet line real ripples have
+    float win = smoothstep(0.955, 0.975, dot(R, normalize(vec3(0.3, 0.45, 0.84))));
+    col += vec3(0.85, 0.9, 1.0) * win * smoothstep(0.004, 0.03, tilt) * 0.22;
 
     // Vignette, as the CSS glow had
     col *= mix(1.0, 0.5, smoothstep(0.45, 1.15, length((uv - 0.5) * asp)));
@@ -198,7 +207,7 @@ export default function HeroGlass({ className }) {
         const su = (n) => gl.getUniformLocation(simProg, n);
         const ru = (n) => gl.getUniformLocation(renderProg, n);
         const S = { state: su('uState'), texel: su('uTexel'), aspect: su('uAspect'), drops: su('uDrops'), count: su('uDropCount') };
-        const R = { state: ru('uState'), simTexel: ru('uSimTexel'), res: ru('uRes'), t: ru('uT'), fade: ru('uFade') };
+        const R = { state: ru('uState'), simTexel: ru('uSimTexel'), res: ru('uRes'), t: ru('uT'), fade: ru('uFade'), scale: ru('uScale') };
 
         // Two height-field textures, ping-ponged each step
         let sim = null;
@@ -229,10 +238,10 @@ export default function HeroGlass({ className }) {
         // so ripples look the same size everywhere
         const resize = () => {
             const W = canvas.clientWidth || 1, H = canvas.clientHeight || 1;
-            const scale = Math.min(window.devicePixelRatio || 1, 2) * (W < 700 ? 0.55 : 0.6);
+            const scale = Math.min(window.devicePixelRatio || 1, 1.5) * (W < 700 ? 0.7 : 0.9);
             canvas.width = Math.max(2, Math.round(W * scale));
             canvas.height = Math.max(2, Math.round(H * scale));
-            const simW = W < 700 ? 200 : 320;
+            const simW = W < 700 ? 240 : 420;
             const simH = Math.max(2, Math.round(simW * (H / W)));
             if (!sim || sim.w !== simW || sim.h !== simH) {
                 freeSim();
@@ -351,6 +360,7 @@ export default function HeroGlass({ className }) {
             gl.uniform2f(R.res, canvas.width, canvas.height);
             gl.uniform1f(R.t, time);
             gl.uniform1f(R.fade, fade);
+            gl.uniform1f(R.scale, sim.w / 320);
             gl.drawArrays(gl.TRIANGLES, 0, 3);
         };
 

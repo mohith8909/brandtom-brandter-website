@@ -293,41 +293,9 @@
     }
 }
 
-/* widescreen bars for the cinematic moments */
-.letterbox {
-    position: absolute;
-    left: 0;
-    right: 0;
-    height: 9vh;
-    background: #000;
-    pointer-events: none;
-    transform: scaleY(0);
-}
-
-.lbTop { top: 0; transform-origin: top; }
-.lbBottom { bottom: 0; transform-origin: bottom; }
-
 /* the typed end title keeps its spaces */
 .char {
     white-space: pre;
-}
-
-/* the light the camera flies through at the end of the dive */
-.flash {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background: radial-gradient(ellipse at 50% 50%, #fff 0%, #ffe9dc 35%, rgba(255, 196, 170, 0.6) 70%, rgba(255, 150, 120, 0.2) 100%);
-    visibility: hidden;
-}
-
-/* the end of the story settles into the page's ink */
-.endFade {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background: linear-gradient(to bottom, transparent 55%, var(--c-ink) 100%);
-    visibility: hidden;
 }
 
 /* a way straight past the story, at the end of the progress bar */
